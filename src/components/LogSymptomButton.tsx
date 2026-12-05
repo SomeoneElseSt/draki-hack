@@ -4,7 +4,8 @@ import { SymbolView } from 'expo-symbols';
 import { Pressable, StyleSheet } from 'react-native';
 import { colors } from '../theme';
 
-const SIZE = 60;
+// Sized to read as part of the native tab bar it sits above.
+const SIZE = 72;
 
 // Same system material as the native tab bar: an interactive Liquid Glass disc tinted with the accent.
 export function LogSymptomButton({ onPress }: { onPress: () => void }) {
@@ -23,7 +24,7 @@ export function LogSymptomButton({ onPress }: { onPress: () => void }) {
         tintColor={colors.accent}
         style={[styles.disc, !isLiquidGlassAvailable() && styles.fallback]}
       >
-        <SymbolView name="square.and.pencil" size={24} weight="semibold" tintColor={colors.text} />
+        <SymbolView name="square.and.pencil" size={30} weight="semibold" tintColor={colors.text} />
       </GlassView>
     </Pressable>
   );
