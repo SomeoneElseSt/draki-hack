@@ -113,3 +113,24 @@ export function runEnrichment(): Promise<ApiResult<Enrichment>> {
     body: JSON.stringify({ timeZone: TIME_ZONE }),
   });
 }
+
+export function getSymptom(id: string): Promise<ApiResult<Symptom>> {
+  return request<Symptom>(`/symptoms/${id}`);
+}
+
+export type CommunitySource = { title: string; url: string; site: string };
+
+/** What people online said about one symptom. summary cites sources inline as [1], [2], … (1-based). */
+export type CommunitySummary = { summary: string; sources: CommunitySource[]; updatedAt: string };
+
+export function cachedCommunitySummary(id: string): Promise<ApiResult<CommunitySummary>> {
+  return request<CommunitySummary>(`/symptoms/${id}/enrich`);
+}
+
+export function searchCommunity(id: string): Promise<ApiResult<CommunitySummary>> {
+  return request<CommunitySummary>(`/symptoms/${id}/enrich`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ timeZone: TIME_ZONE }),
+  });
+}

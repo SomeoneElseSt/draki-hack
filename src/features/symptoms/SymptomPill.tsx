@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Symptom, symptomTitle } from '../../lib/api';
 import { timeLabel } from '../../lib/dates';
 import { colors, radius } from '../../theme';
@@ -9,7 +10,7 @@ export function SymptomPill({ symptom }: { symptom: Symptom }) {
   const details = withSide(symptom.structured?.bodyArea, symptom.text);
 
   return (
-    <View style={styles.pill}>
+    <Pressable onPress={() => router.push(`/symptom/${symptom.id}`)} style={({ pressed }) => [styles.pill, pressed && styles.pressed]}>
       <View style={styles.severity}>
         <BodyMap text={bodyText} size={46} />
       </View>
@@ -20,7 +21,7 @@ export function SymptomPill({ symptom }: { symptom: Symptom }) {
       <View style={styles.meta}>
         <Text style={styles.time}>{timeLabel(symptom.at)}</Text>
       </View>
-    </View>
+    </Pressable>
   );
 }
 
@@ -39,6 +40,7 @@ function capitalize(text: string): string {
 const SEVERITY_SIZE = 48;
 
 const styles = StyleSheet.create({
+  pressed: { opacity: 0.75 },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
