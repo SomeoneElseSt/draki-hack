@@ -43,6 +43,7 @@ export function ExportScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="automatic">
+      <Text style={styles.pageTitle}>Export your data</Text>
         <View style={styles.panel}>
           <ChoiceRow question="Who is it for?" options={RECIPIENT_OPTIONS} value={answers.recipient} onChange={(v) => answer('recipient', v)} />
           {answers.recipient === 'me' ? (
@@ -84,6 +85,7 @@ export function ExportScreen() {
 }
 
 const styles = StyleSheet.create({
+  pageTitle: { fontSize: 38, lineHeight: 44, fontFamily: fonts.displayBold, color: colors.text, marginBottom: 16 },
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 120 },
   panel: { backgroundColor: colors.background, borderRadius: radius.card, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, padding: 16, gap: 18, marginTop: 10 },
   label: { fontSize: 24, fontFamily: fonts.display, color: colors.text, marginTop: 22, marginBottom: 10 },

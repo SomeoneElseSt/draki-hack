@@ -1,9 +1,9 @@
 import { Stack } from 'expo-router';
-import { EBGaramond_500Medium, useFonts } from '@expo-google-fonts/eb-garamond';
+import { EBGaramond_500Medium, EBGaramond_700Bold, useFonts } from '@expo-google-fonts/eb-garamond';
 import { StatusBar } from 'expo-status-bar';
 
 export default function RootLayout() {
-  const [fontsLoaded] = useFonts({ EBGaramond_500Medium });
+  const [fontsLoaded] = useFonts({ EBGaramond_500Medium, EBGaramond_700Bold });
   if (!fontsLoaded) return null;
   return (
     <>

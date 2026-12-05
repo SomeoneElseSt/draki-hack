@@ -15,6 +15,7 @@ export function PrivacyScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="automatic">
+      <Text style={styles.pageTitle}>Privacy</Text>
       <Row label="Inference" value="End-to-end encrypted (TrustedRouter E2EE)" />
       <Row label="Chat & logging model" value={health?.chatModel ?? '—'} />
       <Row label="Transcription model" value={health?.transcribeModel ?? '—'} />
@@ -34,6 +35,7 @@ function Row({ label, value, last }: { label: string; value: string; last?: bool
 }
 
 const styles = StyleSheet.create({
+  pageTitle: { fontSize: 38, lineHeight: 44, fontFamily: fonts.displayBold, color: colors.text, marginBottom: 16 },
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 120 },
   row: { paddingVertical: 16, gap: 4 },
   divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
