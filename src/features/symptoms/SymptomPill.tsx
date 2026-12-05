@@ -1,7 +1,8 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { Symptom, symptomSeverity, symptomTitle } from '../../lib/api';
+import { Symptom, symptomTitle } from '../../lib/api';
 import { timeLabel } from '../../lib/dates';
 import { colors, radius } from '../../theme';
+import { BodyMap } from './BodyMap';
 
 const SOURCE_LABELS: Record<Symptom['source'], string> = {
   app: 'Logged',
@@ -11,14 +12,13 @@ const SOURCE_LABELS: Record<Symptom['source'], string> = {
 };
 
 export function SymptomPill({ symptom }: { symptom: Symptom }) {
-  const severity = symptomSeverity(symptom);
+  const bodyText = [symptom.structured?.bodyArea, symptom.structured?.symptom, symptom.text].filter(Boolean).join(' ');
   const details = [symptom.structured?.bodyArea, symptom.structured?.duration].filter(Boolean).join(' · ');
 
   return (
     <View style={styles.pill}>
       <View style={styles.severity}>
-        <Text style={styles.severityNumber}>{severity ?? '–'}</Text>
-        <Text style={styles.severityScale}>/10</Text>
+        <BodyMap text={bodyText} size={46} />
       </View>
       <View style={styles.body}>
         <Text style={styles.title} numberOfLines={1}>{capitalize(symptomTitle(symptom))}</Text>
@@ -55,10 +55,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
-    flexDirection: 'row',
   },
-  severityNumber: { fontSize: 18, fontWeight: '800', color: colors.text },
-  severityScale: { fontSize: 10, fontWeight: '700', color: colors.text, opacity: 0.55, marginTop: 5 },
   body: { flex: 1, gap: 2 },
   title: { fontSize: 16, fontWeight: '700', color: colors.text },
   details: { fontSize: 13, color: colors.textMuted },
