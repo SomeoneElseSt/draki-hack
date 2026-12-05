@@ -72,7 +72,7 @@ export function CommunityCard({ symptomId }: { symptomId: string }) {
 
 const styles = StyleSheet.create({
   card: { backgroundColor: colors.accentSoft, borderRadius: 28, padding: 22, gap: 6 },
-  title: { fontSize: 26, lineHeight: 30, fontFamily: fonts.displayBold, color: colors.text },
+  title: { fontSize: 24, lineHeight: 28, fontFamily: fonts.displayBold, color: colors.text },
   subtitle: { fontSize: 14, lineHeight: 19, color: colors.textMuted },
   button: {
     marginTop: 14, height: 50, borderRadius: radius.pill, backgroundColor: colors.text,

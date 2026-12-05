@@ -15,7 +15,7 @@ export default function RootLayout() {
         />
         <Stack.Screen
           name="symptom/[id]"
-          options={{ headerShown: true, title: '', headerShadowVisible: false, headerBackButtonDisplayMode: 'minimal', headerTintColor: '#1A1A1A', headerStyle: { backgroundColor: '#FFFFFF' } }}
+          options={{ headerShown: true, title: '', headerShadowVisible: false, headerBackButtonDisplayMode: 'minimal', headerTintColor: '#1A1A1A', headerStyle: { backgroundColor: '#FFFFFF' }, contentStyle: { backgroundColor: '#FFFFFF' } }}
         />
       </Stack>
       <StatusBar style="dark" />

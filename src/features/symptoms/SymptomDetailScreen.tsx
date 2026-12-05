@@ -6,7 +6,7 @@ import { colors, fonts } from '../../theme';
 import { BodyMap } from './BodyMap';
 import { CommunityCard } from './CommunityCard';
 
-const MAP_SIZE = 150;
+const MAP_SIZE = 120;
 
 const SOURCE_LABELS: Record<Symptom['source'], string> = { app: 'Logged', voice: 'Voice', watch: 'Watch', chat: 'Chat' };
 
@@ -76,11 +76,11 @@ const styles = StyleSheet.create({
   error: { margin: 20, marginTop: 120, fontSize: 15, color: colors.textMuted },
   title: { fontSize: 38, lineHeight: 44, fontFamily: fonts.displayBold, color: colors.text },
   top: { flexDirection: 'row', gap: 18, alignItems: 'flex-start' },
-  map: { width: MAP_SIZE + 20, height: MAP_SIZE + 40, borderRadius: 28, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  map: { width: MAP_SIZE + 16, height: MAP_SIZE + 36, borderRadius: 28, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
   facts: { flex: 1, gap: 10, paddingTop: 2 },
   fact: { gap: 1 },
   factLabel: { fontSize: 12, fontWeight: '600', color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 0.5 },
-  factValue: { fontSize: 16, fontWeight: '600', color: colors.text },
+  factValue: { fontSize: 15, fontWeight: '600', color: colors.text },
   quote: { borderLeftWidth: 3, borderLeftColor: colors.accent, paddingLeft: 14, gap: 4 },
   quoteLabel: { fontSize: 12, fontWeight: '600', color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 0.5 },
   quoteText: { fontSize: 18, lineHeight: 26, fontFamily: fonts.display, color: colors.text },
