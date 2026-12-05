@@ -48,3 +48,9 @@ export function symptomTitle(symptom: Symptom): string {
 export function symptomSeverity(symptom: Symptom): number | null {
   return symptom.severity ?? symptom.structured?.severity ?? null;
 }
+
+export type Health = { ok: boolean; chatModel: string; transcribeModel: string; keyConfigured: boolean };
+
+export function getHealth(): Promise<ApiResult<Health>> {
+  return request<Health>('/health');
+}
