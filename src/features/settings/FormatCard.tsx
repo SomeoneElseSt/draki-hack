@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { EXPORT_FORMATS, FormatKey } from '../../lib/exportFormats';
-import { colors, radius } from '../../theme';
+import { colors, radius, fonts } from '../../theme';
 
 type Props = { formatKey: FormatKey; recommended: boolean; busy: boolean; onShare: () => void };
 
@@ -29,7 +29,7 @@ const styles = StyleSheet.create({
   card: { backgroundColor: colors.surface, borderRadius: radius.card, padding: 16, gap: 8 },
   cardRecommended: { backgroundColor: colors.accentSoft },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  name: { fontSize: 17, fontWeight: '800', color: colors.text },
+  name: { fontSize: 22, fontFamily: fonts.display, color: colors.text },
   badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, backgroundColor: 'rgba(0,0,0,0.06)' },
   badgeText: { fontSize: 11, fontWeight: '700', color: colors.textMuted, letterSpacing: 0.3 },
   button: {

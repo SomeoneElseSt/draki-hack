@@ -2,7 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Health, getHealth } from '../../lib/api';
-import { colors } from '../../theme';
+import { colors, fonts } from '../../theme';
 
 export function PrivacyScreen() {
   const [health, setHealth] = useState<Health | null>(null);
@@ -38,5 +38,5 @@ const styles = StyleSheet.create({
   row: { paddingVertical: 16, gap: 4 },
   divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
   label: { fontSize: 13, color: colors.textMuted },
-  value: { fontSize: 17, color: colors.text },
+  value: { fontSize: 20, fontFamily: fonts.display, color: colors.text },
 });

@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
   status: { fontSize: 17, fontWeight: '600', color: colors.text },
   check: { width: CHECK_SIZE, height: CHECK_SIZE, borderRadius: CHECK_SIZE / 2, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
   card: { alignSelf: 'stretch', backgroundColor: colors.accentSoft, borderRadius: radius.card, padding: 18, gap: 4 },
-  cardTitle: { fontSize: 18, fontWeight: '800', color: colors.text },
+  cardTitle: { fontSize: 24, fontFamily: fonts.display, color: colors.text },
   cardDetails: { fontSize: 14, fontWeight: '600', color: colors.textMuted },
   cardSummary: { fontSize: 15, lineHeight: 21, color: colors.text, marginTop: 4 },
   done: { marginTop: 8, paddingHorizontal: 40, paddingVertical: 14, borderRadius: radius.pill, backgroundColor: colors.text },

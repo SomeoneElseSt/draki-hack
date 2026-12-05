@@ -1,5 +1,5 @@
 import { Stack } from 'expo-router';
-import { colors } from '../../../src/theme';
+import { colors, fonts } from '../../../src/theme';
 
 export default function SettingsLayout() {
   return (
@@ -8,7 +8,10 @@ export default function SettingsLayout() {
         headerShadowVisible: false,
         headerStyle: { backgroundColor: colors.background },
         headerTintColor: colors.text,
-        headerTitleStyle: { fontWeight: '600' },
+        headerTitleStyle: { fontFamily: fonts.display, fontSize: 22 },
+        headerLargeTitle: true,
+        headerLargeTitleShadowVisible: false,
+        headerLargeTitleStyle: { fontFamily: fonts.display, fontSize: 38 },
         contentStyle: { backgroundColor: colors.background },
         headerBackButtonDisplayMode: 'minimal',
       }}

@@ -46,5 +46,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 20, marginHorizontal: 20 },
   rowDivider: { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
   rowPressed: { opacity: 0.5 },
-  rowLabel: { fontSize: 19, color: colors.text },
+  rowLabel: { fontSize: 22, fontFamily: fonts.display, color: colors.text },
 });

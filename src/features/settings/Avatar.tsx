@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors } from '../../theme';
+import { colors, fonts } from '../../theme';
 
 const SIZE = 96;
 const BADGE = 28;
@@ -38,7 +38,7 @@ const styles = StyleSheet.create({
   wrapper: { width: SIZE, height: SIZE },
   photo: { width: SIZE, height: SIZE, borderRadius: SIZE / 2 },
   placeholder: { backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
-  initial: { fontSize: 40, fontWeight: '600', color: colors.text },
+  initial: { fontSize: 52, fontFamily: fonts.display, color: colors.text },
   badge: {
     position: 'absolute', right: -2, bottom: -2, width: BADGE, height: BADGE, borderRadius: BADGE / 2,
     backgroundColor: colors.text, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: colors.background,

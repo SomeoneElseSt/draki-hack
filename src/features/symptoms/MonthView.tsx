@@ -1,14 +1,29 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { DAYS_PER_WEEK, addMonths, dayKey, daysInMonth, isFutureDay, monthName, startOfMonth } from '../../lib/dates';
-import { colors } from '../../theme';
+import { colors, fonts } from '../../theme';
 
 const MONTHS_OF_HISTORY = 24;
 const WEEKDAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const SIDE_PADDING = 8;
+const CIRCLE_SIZE = 36;
+const DOT_SIZE = 5;
+const CELL_GAP = 3;
+const CELL_PADDING = 4;
+const ROW_HEIGHT = CELL_PADDING * 2 + CIRCLE_SIZE + CELL_GAP + DOT_SIZE;
+const TITLE_LINE = 28;
+const TITLE_GAP = 10;
+const MONTH_PADDING_TOP = 20;
+const MONTH_PADDING_BOTTOM = 4;
 
-// Percent widths resolve against the list's content box, which collapses in an inverted FlatList; use pixels.
+// Fixed heights let the list jump straight to the current month without measuring every month first.
+function monthHeight(month: Date): number {
+  const rows = Math.ceil((month.getDay() + daysInMonth(month)) / DAYS_PER_WEEK);
+  return MONTH_PADDING_TOP + TITLE_LINE + TITLE_GAP + rows * ROW_HEIGHT + MONTH_PADDING_BOTTOM;
+}
+
+// Pixel widths keep exactly seven columns regardless of the list's content box.
 function useCellWidth() {
   const { width } = useWindowDimensions();
   return (width - SIDE_PADDING * 2) / DAYS_PER_WEEK;
@@ -41,7 +56,7 @@ function MonthGrid({ month, selectedKey, onSelect, daysWithSymptoms, cellWidth }
   const title = month.getMonth() === 0 || isCurrentMonth ? `${monthName(month)} ${month.getFullYear()}` : monthName(month);
 
   return (
-    <View style={styles.month}>
+    <View style={[styles.month, { height: monthHeight(month) }]}>
       <Text style={[styles.monthTitle, isCurrentMonth && styles.monthTitleCurrent]}>{title}</Text>
       <View style={styles.grid}>
         {monthCells(month).map((day, index) => {
@@ -77,11 +92,28 @@ function MonthGrid({ month, selectedKey, onSelect, daysWithSymptoms, cellWidth }
 export function MonthView({ selected, onSelect, daysWithSymptoms }: Props) {
   const cellWidth = useCellWidth();
   const selectedKey = dayKey(selected);
-  // Newest first in an inverted list: opens on the current month, scroll up for older ones.
+  const [listHeight, setListHeight] = useState(0);
+  // Oldest first, current month last; scroll up for older ones.
   const months = useMemo(() => {
     const current = startOfMonth(new Date());
-    return Array.from({ length: MONTHS_OF_HISTORY }, (_, index) => addMonths(current, -index));
+    return Array.from({ length: MONTHS_OF_HISTORY }, (_, index) => addMonths(current, index - MONTHS_OF_HISTORY + 1));
   }, []);
+  const offsets = useMemo(() => {
+    let offset = 0;
+    return months.map((month) => {
+      const start = offset;
+      offset += monthHeight(month);
+      return start;
+    });
+  }, [months]);
+  const currentMonth = months[months.length - 1];
+  const listRef = useRef<FlatList<Date>>(null);
+
+  // The footer that lets the current month reach the top only exists once the list knows its height.
+  useEffect(() => {
+    if (listHeight === 0) return;
+    listRef.current?.scrollToOffset({ offset: offsets[offsets.length - 1], animated: false });
+  }, [listHeight, offsets]);
 
   return (
     <View style={styles.container}>
@@ -91,11 +123,22 @@ export function MonthView({ selected, onSelect, daysWithSymptoms }: Props) {
         ))}
       </View>
       <FlatList
-        inverted
+        ref={listRef}
         data={months}
+        // Opens with the current month's title at the top, like Calendar, rather than a half-cut previous month.
+        initialScrollIndex={months.length - 1}
+        getItemLayout={(_, index) => ({ length: monthHeight(months[index]), offset: offsets[index], index })}
+        onLayout={(event) => setListHeight((current) => current || event.nativeEvent.layout.height)}
+        ListFooterComponent={<View style={{ height: Math.max(0, listHeight - monthHeight(currentMonth)) }} />}
         keyExtractor={(month) => dayKey(month)}
         renderItem={({ item }) => (
-          <MonthGrid month={item} selectedKey={selectedKey} onSelect={onSelect} daysWithSymptoms={daysWithSymptoms} cellWidth={cellWidth} />
+          <MonthGrid
+            month={item}
+            selectedKey={selectedKey}
+            onSelect={onSelect}
+            daysWithSymptoms={daysWithSymptoms}
+            cellWidth={cellWidth}
+          />
         )}
         contentContainerStyle={styles.list}
         showsVerticalScrollIndicator={false}
@@ -104,7 +147,6 @@ export function MonthView({ selected, onSelect, daysWithSymptoms }: Props) {
   );
 }
 
-const CIRCLE_SIZE = 36;
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
@@ -116,18 +158,18 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   weekday: { textAlign: 'center', fontSize: 12, fontWeight: '600', color: colors.textMuted },
-  list: { paddingHorizontal: SIDE_PADDING, paddingTop: 120 },
-  month: { paddingTop: 20, paddingBottom: 4 },
-  monthTitle: { fontSize: 22, fontWeight: '800', color: colors.text, marginBottom: 10, marginLeft: 12 },
+  list: { paddingHorizontal: SIDE_PADDING },
+  month: { paddingTop: MONTH_PADDING_TOP, paddingBottom: MONTH_PADDING_BOTTOM },
+  monthTitle: { fontSize: 26, lineHeight: TITLE_LINE, fontFamily: fonts.display, color: colors.text, marginBottom: TITLE_GAP, marginLeft: 12 },
   monthTitleCurrent: { color: colors.accentStrong },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
-  cell: { alignItems: 'center', paddingVertical: 4, gap: 3 },
+  cell: { alignItems: 'center', height: ROW_HEIGHT, paddingVertical: CELL_PADDING, gap: CELL_GAP },
   circle: { width: CIRCLE_SIZE, height: CIRCLE_SIZE, borderRadius: CIRCLE_SIZE / 2, alignItems: 'center', justifyContent: 'center' },
   circleToday: { backgroundColor: colors.accent },
   circleSelected: { backgroundColor: colors.accentSoft },
   number: { fontSize: 18, fontWeight: '500', color: colors.text, fontVariant: ['tabular-nums'] },
   numberToday: { fontWeight: '800' },
   numberFuture: { color: '#C9C6CB' },
-  dot: { width: 5, height: 5, borderRadius: 2.5, backgroundColor: 'transparent' },
+  dot: { width: DOT_SIZE, height: DOT_SIZE, borderRadius: DOT_SIZE / 2, backgroundColor: 'transparent' },
   dotVisible: { backgroundColor: colors.accentStrong },
 });

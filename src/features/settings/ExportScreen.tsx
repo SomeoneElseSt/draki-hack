@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { LayoutAnimation, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Symptom, listSymptoms } from '../../lib/api';
 import { FormatKey, shareExport } from '../../lib/exportFormats';
-import { colors, radius } from '../../theme';
+import { colors, radius, fonts } from '../../theme';
 import { ChoiceRow } from './ChoiceRow';
 import {
   Answers, DEFAULT_ANSWERS, INTENT_OPTIONS, RECIPIENT_OPTIONS, REGION_OPTIONS, recommend,
@@ -86,7 +86,7 @@ export function ExportScreen() {
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 120 },
   panel: { backgroundColor: colors.background, borderRadius: radius.card, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, padding: 16, gap: 18, marginTop: 10 },
-  label: { fontSize: 13, fontWeight: '700', color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: 22, marginBottom: 10 },
+  label: { fontSize: 24, fontFamily: fonts.display, color: colors.text, marginTop: 22, marginBottom: 10 },
   cards: { gap: 12 },
   toggle: { alignSelf: 'center', paddingVertical: 14 },
   toggleText: { fontSize: 15, fontWeight: '600', color: colors.accentStrong },
