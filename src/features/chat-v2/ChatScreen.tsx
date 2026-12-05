@@ -227,7 +227,7 @@ const styles = StyleSheet.create({
   assistant: { alignSelf: 'flex-start', maxWidth: '92%', gap: 6 },
   assistantText: { fontSize: 16, lineHeight: 23, color: colors.text },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 18, marginTop: 4 },
-  time: { fontSize: 12, color: colors.textMuted, marginLeft: 'auto', fontVariant: ['tabular-nums'] },
+  time: { fontSize: 12, color: colors.textMuted, fontVariant: ['tabular-nums'] },
   failedText: { color: '#C0392B' },
   loggedChip: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', backgroundColor: colors.accentSoft, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 5 },
   loggedText: { fontSize: 13, fontWeight: '600', color: colors.text },
