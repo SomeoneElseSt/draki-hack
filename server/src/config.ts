@@ -18,5 +18,12 @@ export const DB_PATH = process.env.DB_PATH || "./data/heally.db";
 /** When set, every route except GET /health requires `Authorization: Bearer <API_TOKEN>`. */
 export const API_TOKEN = process.env.API_TOKEN || "";
 
+/** context.dev web search. Without a key, keyless search is used (titles and snippets only, rate limited). */
+export const CONTEXT_DEV_API_KEY = process.env.CONTEXT_DEV_API_KEY || "";
+/** Set to 1 to ask context.dev for zero data retention (needs an organization with ZDR access). */
+export const CONTEXT_DEV_ZDR = process.env.CONTEXT_DEV_ZDR === "1";
+/** If > 0, re-run enrichment on this interval (minutes) when symptoms changed since the last run. */
+export const ENRICH_INTERVAL_MINUTES = Number(process.env.ENRICH_INTERVAL_MINUTES || 0);
+
 /** TrustedRouter's limit for transcription uploads. */
 export const MAX_AUDIO_BYTES = 7 * 1024 * 1024;

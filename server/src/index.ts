@@ -4,8 +4,19 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
-import { API_TOKEN, E2EE_CHAT_MODEL, E2EE_TRANSCRIBE_MODEL, HOST, MAX_AUDIO_BYTES, PORT, TRUSTED_ROUTER_API_KEY } from "./config.ts";
-import { deleteSymptom, getSymptom, listSymptoms } from "./db.ts";
+import {
+  API_TOKEN,
+  CONTEXT_DEV_API_KEY,
+  E2EE_CHAT_MODEL,
+  E2EE_TRANSCRIBE_MODEL,
+  ENRICH_INTERVAL_MINUTES,
+  HOST,
+  MAX_AUDIO_BYTES,
+  PORT,
+  TRUSTED_ROUTER_API_KEY,
+} from "./config.ts";
+import { deleteSymptom, getSymptom, latestEnrichment, listSymptoms } from "./db.ts";
+import { runEnrichment, startEnrichTimer } from "./enrich.ts";
 import { logSymptom } from "./symptoms.ts";
 import { runChat } from "./chat.ts";
 import { transcribe, TrustedRouterError } from "./trustedrouter.ts";
@@ -15,7 +26,13 @@ const app = new Hono();
 app.use("*", cors());
 
 app.get("/health", (c) =>
-  c.json({ ok: true, chatModel: E2EE_CHAT_MODEL, transcribeModel: E2EE_TRANSCRIBE_MODEL, keyConfigured: Boolean(TRUSTED_ROUTER_API_KEY) }),
+  c.json({
+    ok: true,
+    chatModel: E2EE_CHAT_MODEL,
+    transcribeModel: E2EE_TRANSCRIBE_MODEL,
+    keyConfigured: Boolean(TRUSTED_ROUTER_API_KEY),
+    contextDevKeyConfigured: Boolean(CONTEXT_DEV_API_KEY),
+  }),
 );
 
 // Shared-secret auth for everything else, on when API_TOKEN is set.
@@ -100,6 +117,16 @@ app.post("/transcribe", async (c) => {
   return c.json({ text, logged });
 });
 
+// POST /enrich: search what people with similar symptoms reported (context.dev), summarize with the
+// E2EE model, cache it, and return it. Takes 10-40 s. No body.
+app.post("/enrich", async (c) => c.json(await runEnrichment()));
+
+// GET /enrich/latest: the cached result, instantly (404 if enrichment has never run).
+app.get("/enrich/latest", (c) => {
+  const latest = latestEnrichment();
+  return latest ? c.json(latest) : c.json({ error: "no enrichment yet" }, 404);
+});
+
 app.notFound((c) => c.json({ error: "not found" }, 404));
 
 app.onError((err, c) => {
@@ -116,4 +143,6 @@ serve({ fetch: app.fetch, port: PORT, hostname: HOST }, (info) => {
   console.log(`Heally API on http://${HOST}:${info.port} (chat ${E2EE_CHAT_MODEL}, transcribe ${E2EE_TRANSCRIBE_MODEL})`);
   if (!TRUSTED_ROUTER_API_KEY) console.warn("TRUSTED_ROUTER_API_KEY is not set: LLM calls will fail with 503");
   if (!API_TOKEN) console.warn("API_TOKEN is not set: the API is open to anyone who can reach it");
+  if (!CONTEXT_DEV_API_KEY) console.warn("CONTEXT_DEV_API_KEY is not set: /enrich uses keyless search (snippets only, rate limited)");
 });
+startEnrichTimer(ENRICH_INTERVAL_MINUTES);

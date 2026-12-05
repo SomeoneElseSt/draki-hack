@@ -5,7 +5,7 @@ import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { randomUUID } from "node:crypto";
 import { DB_PATH } from "./config.ts";
-import type { StructuredSymptom, Symptom, SymptomSource } from "./types.ts";
+import type { Enrichment, StructuredSymptom, Symptom, SymptomSource } from "./types.ts";
 
 if (DB_PATH !== ":memory:") mkdirSync(dirname(DB_PATH), { recursive: true });
 const db = new DatabaseSync(DB_PATH);
@@ -22,6 +22,10 @@ db.exec(`
     structure_error TEXT
   );
   CREATE INDEX IF NOT EXISTS symptoms_at ON symptoms (at DESC);
+  CREATE TABLE IF NOT EXISTS enrichments (
+    created_at TEXT NOT NULL,
+    result TEXT NOT NULL
+  );
 `);
 
 type Row = {
@@ -74,6 +78,23 @@ export function getSymptom(id: string): Symptom | undefined {
 export function listSymptoms(limit = 50): Symptom[] {
   const rows = db.prepare("SELECT * FROM symptoms ORDER BY at DESC, created_at DESC LIMIT ?").all(limit) as Row[];
   return rows.map(fromRow);
+}
+
+/** Keeps only the newest enrichment: the Home tab shows one overview at a time. */
+export function saveEnrichment(result: Enrichment): void {
+  db.exec("DELETE FROM enrichments");
+  db.prepare("INSERT INTO enrichments (created_at, result) VALUES (?, ?)").run(result.updatedAt, JSON.stringify(result));
+}
+
+export function latestEnrichment(): Enrichment | undefined {
+  const row = db.prepare("SELECT result FROM enrichments ORDER BY created_at DESC LIMIT 1").get() as { result: string } | undefined;
+  return row && (JSON.parse(row.result) as Enrichment);
+}
+
+/** Newest createdAt across symptoms, to tell whether enrichment is stale. */
+export function latestSymptomChange(): string | null {
+  const row = db.prepare("SELECT MAX(created_at) AS t FROM symptoms").get() as { t: string | null };
+  return row.t;
 }
 
 export function deleteSymptom(id: string): boolean {

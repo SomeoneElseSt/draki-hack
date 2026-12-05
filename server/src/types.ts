@@ -15,6 +15,30 @@ export type StructuredSymptom = {
   summary: string;
 };
 
+export type EnrichmentSource = { title: string; url: string; site: string };
+
+/** What people with similar symptoms reported online. Never a diagnosis. */
+export type Enrichment = {
+  overview: string;
+  possibilities: {
+    /** What people with similar symptoms said it turned out to be, e.g. "Acid reflux (GERD)". */
+    label: string;
+    /** Why it was mentioned, in "people reported..." terms. */
+    why: string;
+    whatHelped: string[];
+    whatMadeWorse: string[];
+    /** When people said they saw a doctor, or null if the sources don't say. */
+    whenToSeeADoctor: string | null;
+    sources: EnrichmentSource[];
+  }[];
+  /** The generic queries sent to context.dev (no personal details). */
+  queries: string[];
+  /** IDs of the symptoms this was built from. */
+  basedOn: string[];
+  disclaimer: string;
+  updatedAt: string;
+};
+
 export type Symptom = {
   id: string;
   text: string;

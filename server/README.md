@@ -69,6 +69,35 @@ A **Symptom** is:
 | `DELETE /symptoms/:id` | | `204` |
 | `POST /chat` | `{ messages: [{ role: "user"\|"assistant", content }] }`, ending with the user's message | `{ reply, logged: Symptom \| null }` |
 | `POST /transcribe` | multipart: `file` (WAV/MP3, at most 7 MiB), optional `log` = `voice`\|`watch` | `{ text, logged: Symptom \| null }` |
+| `POST /enrich` | none | Enrichment (takes 10-40 s; also cached) |
+| `GET /enrich/latest` | | the cached Enrichment, or `404` if it has never run |
+
+An **Enrichment** is what people with similar symptoms reported online, built from the last 14 days
+of symptoms. Never a diagnosis; show `disclaimer` with it.
+
+```ts
+{
+  overview: string;
+  possibilities: {
+    label: string;                    // what people said it turned out to be
+    why: string;                      // "People with similar symptoms reported..."
+    whatHelped: string[]; whatMadeWorse: string[];
+    whenToSeeADoctor: string | null;
+    sources: { title: string; url: string; site: string }[];
+  }[];
+  queries: string[];                  // the generic queries sent to context.dev
+  basedOn: string[];                  // symptom ids
+  disclaimer: string;
+  updatedAt: string;                  // ISO
+}
+```
+
+How it works: the E2EE model writes 1-3 **generic** queries from the symptoms (no names, dates or
+other personal details, and the server strips emails, phone numbers, URLs and dates as a last
+check). Only those queries go to context.dev, which searches Reddit, forums and research papers;
+the E2EE model then summarizes the results, citing them. With `CONTEXT_DEV_API_KEY` set it reads
+passages from each page; without it, keyless search gives titles and snippets only (rate limited).
+Set `ENRICH_INTERVAL_MINUTES` to refresh in the background after new symptoms are logged.
 
 A symptom is always stored, even if the model call fails (then `structured` is null and
 `structureError` says why). `POST /chat` logs a symptom when the user's latest message describes
