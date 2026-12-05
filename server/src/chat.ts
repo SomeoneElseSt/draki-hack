@@ -3,9 +3,10 @@
 // POST /symptoms.
 import { CHAT_HISTORY_MAX_CHARS } from "./config.ts";
 import { latestEnrichment, listAllSymptoms } from "./db.ts";
+import { shouldSkipLogging } from "./logguard.ts";
 import { logSymptom } from "./symptoms.ts";
 import { formatLocal, isValidTimeZone } from "./time.ts";
-import { chatJSON, type ChatMessage } from "./trustedrouter.ts";
+import { chat, chatJSON, type ChatMessage } from "./trustedrouter.ts";
 import type { Enrichment, Symptom } from "./types.ts";
 
 const CHAT_SCHEMA = {
@@ -16,7 +17,8 @@ const CHAT_SCHEMA = {
     reply: { type: "string", description: "Your reply to the user." },
     newSymptom: {
       type: ["object", "null"],
-      description: "Set only if the user's latest message reports a symptom they are experiencing now or recently; else null.",
+      description:
+        "Set ONLY when the user's latest message itself reports a symptom they are experiencing now or recently (e.g. 'my knee hurts 6/10 after running', 'headache since this morning'). Null for questions, history or trend questions, summary or export requests, hypotheticals, anything about already-logged entries, and whenever unsure. Never re-log a symptom from an earlier turn or from the history.",
       additionalProperties: false,
       required: ["text", "severity"],
       properties: {
@@ -87,6 +89,14 @@ likely condition, and never recommend medication or doses. You may point out pat
 suggest what to note down next time, and encourage seeing a clinician when something sounds severe,
 sudden, or persistent. If the user describes an emergency (e.g. chest pain with breathlessness, signs of
 stroke, thoughts of self-harm), tell them to contact emergency services right away.
+
+Logging rule: you may log a symptom (newSymptom) only when the user's LATEST message itself describes a
+symptom they are experiencing now or recently, like "my knee hurts 6/10 after running" or "headache since
+this morning". Never log for questions, history or trend questions ("what has been my headache history",
+"how has my cough changed"), summary or export requests ("summarize my symptoms for my doctor"),
+hypotheticals, or anything about already-logged entries. Earlier turns and the logged history are never
+re-logged. If unsure, do not log. When you do not log, answer the question directly from the history
+and never say you noted, logged or recorded anything. When you do log, say so briefly.
 Keep replies short: two to four sentences. Never mention time zone names or clock formats: the times
 you are given are already the user's local time.`;
 
@@ -105,9 +115,23 @@ export async function runChat(turns: ChatTurn[], timeZone?: string): Promise<{ r
     "chat_reply",
     CHAT_SCHEMA,
   );
-  let logged: Symptom | null = null;
-  if (out.newSymptom?.text?.trim()) {
-    logged = await logSymptom({ text: out.newSymptom.text.trim(), source: "chat", severity: out.newSymptom.severity ?? null });
-  }
+  const proposedText = out.newSymptom?.text?.trim();
+  if (!proposedText) return { reply: String(out.reply ?? "").trim(), logged: null };
+
+  const latestUserMessage = turns.at(-1)?.content ?? "";
+  if (shouldSkipLogging(latestUserMessage)) return { reply: await replyWithoutLogging(messages), logged: null };
+
+  const logged = await logSymptom({ text: proposedText, source: "chat", severity: out.newSymptom?.severity ?? null });
   return { reply: String(out.reply ?? "").trim(), logged };
+}
+
+const NO_LOG_NOTICE =
+  "Nothing is being logged from the user's latest message: it is a question or request, not a new symptom report. " +
+  "Answer it directly using the logged history. Never say you noted, logged or recorded anything.";
+
+/** The model's first reply may claim a log, so answer again from the same context with logging ruled out. */
+async function replyWithoutLogging(messages: ChatMessage[]): Promise<string> {
+  const [system, ...turns] = messages;
+  const text = await chat([{ role: "system", content: `${system!.content}\n\n${NO_LOG_NOTICE}` }, ...turns]);
+  return text.trim();
 }
