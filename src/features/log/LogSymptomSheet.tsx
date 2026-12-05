@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Animated, Easing, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { MicButton } from '../../components/MicButton';
 import { PulseOrb } from '../../components/PulseOrb';
 import { Symptom, createSymptom, symptomSeverity, symptomTitle } from '../../lib/api';
@@ -11,6 +11,11 @@ import { useKeyboardHeight } from '../../lib/useKeyboardHeight';
 import { colors, radius } from '../../theme';
 
 type Phase = { kind: 'compose' } | { kind: 'saving' } | { kind: 'done'; symptom: Symptom };
+
+function closeSheet() {
+  Keyboard.dismiss();
+  router.back();
+}
 
 export function LogSymptomSheet() {
   // The form sheet doesn't move for the keyboard, so pad its bottom by the keyboard's height.
@@ -49,6 +54,8 @@ export function LogSymptomSheet() {
 
   return (
     <View style={[styles.sheet, keyboardHeight > 0 && { paddingBottom: keyboardHeight + 12 }]}>
+      {/* With the keyboard up the sheet only closes after a drag past it; tapping the grabber closes it at once. */}
+      <Pressable accessibilityLabel="Close" style={styles.grabberHitArea} onPress={closeSheet} />
       <Text style={styles.title}>How are you feeling?</Text>
       <TextInput
         style={styles.input}
@@ -116,6 +123,7 @@ const SEND_SIZE = 48;
 const CHECK_SIZE = 84;
 
 const styles = StyleSheet.create({
+  grabberHitArea: { position: 'absolute', top: 0, left: 0, right: 0, height: 28, zIndex: 1 },
   sheet: { flex: 1, padding: 24, paddingTop: 32, paddingBottom: 28, backgroundColor: colors.background, gap: 12 },
   center: { alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 26, fontWeight: '800', color: colors.text },
