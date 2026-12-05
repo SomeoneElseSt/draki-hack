@@ -1,7 +1,9 @@
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { GlassCircleButton } from '../../components/GlassCircleButton';
 import { PulseOrb } from '../../components/PulseOrb';
 import { uploadVisit } from '../../lib/api';
@@ -12,6 +14,7 @@ const BAR_WIDTH = 4;
 const BAR_GAP = 3;
 const WAVE_HEIGHT = 120;
 const MIN_BAR = 4;
+const START_SIZE = 96;
 
 function clock(millis: number): string {
   const total = Math.floor(millis / 1000);
@@ -33,17 +36,11 @@ function Waveform({ levels, muted }: { levels: number[]; muted: boolean }) {
   );
 }
 
-// Starts recording as soon as it's shown; stop uploads the visit and opens its summary.
+// Waits for a tap to start; stop uploads the visit and opens its summary.
 export function RecordVisit() {
   const visit = useVisitRecorder();
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    visit.start();
-    // Start once on mount; the recorder is released by expo-audio on unmount.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   async function finish() {
     const recording = await visit.stop();
@@ -62,6 +59,32 @@ export function RecordVisit() {
         <PulseOrb />
         <Text style={styles.status}>Transcribing and summarizing</Text>
         <Text style={styles.hint}>Long visits take a minute or two.</Text>
+      </View>
+    );
+  }
+
+  if (!visit.started) {
+    return (
+      <View style={styles.center}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Start recording"
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+            visit.start();
+          }}
+        >
+          <GlassView
+            isInteractive
+            glassEffectStyle="regular"
+            tintColor={colors.accent}
+            style={[styles.startDisc, !isLiquidGlassAvailable() && styles.startFallback]}
+          >
+            <Ionicons name="mic" size={40} color={colors.text} />
+          </GlassView>
+        </Pressable>
+        <Text style={styles.startLabel}>Start recording</Text>
+        {visit.error ? <Text style={styles.error}>{visit.error}</Text> : null}
       </View>
     );
   }
@@ -88,6 +111,9 @@ export function RecordVisit() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, gap: 12 },
+  startDisc: { width: START_SIZE, height: START_SIZE, borderRadius: START_SIZE / 2, alignItems: 'center', justifyContent: 'center' },
+  startFallback: { backgroundColor: colors.accent },
+  startLabel: { fontSize: 17, fontWeight: '600', color: colors.text, marginTop: 8 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8 },
   clock: { fontSize: 48, fontWeight: '300', color: colors.text, fontVariant: ['tabular-nums'] },
   hint: { fontSize: 15, color: colors.textMuted },
