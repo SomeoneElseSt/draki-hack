@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -13,10 +14,6 @@ function sleepLabel(seconds: number | null): string {
   const hours = Math.floor(seconds / SECONDS_PER_HOUR);
   const minutes = Math.round((seconds % SECONDS_PER_HOUR) / 60);
   return `${hours}h ${minutes}m`;
-}
-
-function syncedLabel(iso: string): string {
-  return new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
@@ -44,23 +41,21 @@ export function AppleHealthScreen() {
         A Shortcut sends your steps, resting heart rate and sleep once a day. Chat can see the last two weeks.
       </Text>
 
-      <View style={styles.card}>
-        <View style={styles.statusRow}>
-          <Text style={styles.status}>{latest ? `Last synced ${syncedLabel(latest.lastSyncedAt)}` : 'Not synced yet'}</Text>
-        </View>
-        {latest ? (
-          <View style={styles.stats}>
+      {latest ? (
+        <View style={styles.stats}>
             <Stat label="Steps" value={latest.steps?.toLocaleString('en-US') ?? 'No data'} />
             <Stat label="Resting HR" value={latest.restingHeartRate ? `${latest.restingHeartRate}` : 'No data'} />
             <Stat label="Sleep" value={sleepLabel(latest.sleepSeconds)} />
-          </View>
-        ) : null}
-      </View>
+        </View>
+      ) : null}
 
-      <Pressable onPress={() => Linking.openURL('shortcuts://')} style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
-        <Text style={styles.buttonText}>Sync with Apple Health</Text>
+      <Pressable
+        onPress={() => Linking.openURL('shortcuts://')}
+        style={({ pressed }) => [styles.button, latest && styles.buttonSynced, pressed && styles.pressed]}
+      >
+        <Text style={styles.buttonText}>{latest ? 'Synced' : 'Sync with Apple Health'}</Text>
+        {latest ? <Ionicons name="checkmark" size={18} color={colors.background} /> : null}
       </Pressable>
-      <Text style={styles.note}>Opens the Shortcuts app.</Text>
     </ScrollView>
   );
 }
@@ -69,9 +64,6 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 120, gap: 20 },
   pageTitle: { fontSize: 38, lineHeight: 44, fontFamily: fonts.displayBold, color: colors.text },
   lead: { fontSize: 16, lineHeight: 23, color: colors.textMuted },
-  card: { gap: 16 },
-  statusRow: { flexDirection: 'row' },
-  status: { fontSize: 15, color: colors.text },
   stats: { flexDirection: 'row', gap: 32 },
   stat: { gap: 2 },
   statValue: { fontSize: 24, fontFamily: fonts.displayBold, color: colors.text },
@@ -81,6 +73,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
   },
   buttonText: { fontSize: 16, fontWeight: '600', color: colors.background },
+  buttonSynced: { backgroundColor: '#34C759' },
   pressed: { opacity: 0.7 },
-  note: { fontSize: 13, color: colors.textMuted, marginTop: -8 },
 });
