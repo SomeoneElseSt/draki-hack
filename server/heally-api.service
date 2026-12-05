@@ -1,0 +1,14 @@
+# systemd unit for running without Docker. Assumes the repo is at /opt/draki-hack and Node >= 22.13.
+# Install: sudo cp heally-api.service /etc/systemd/system/ && sudo systemctl enable --now heally-api
+[Unit]
+Description=Heally API
+After=network-online.target
+
+[Service]
+WorkingDirectory=/opt/draki-hack/server
+ExecStart=/usr/bin/env node --env-file=.env dist/index.js
+Restart=on-failure
+User=heally
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,81 @@
+// SQLite storage through Node's built-in node:sqlite, so the server has no native dependencies
+// to compile on a VM.
+import { DatabaseSync } from "node:sqlite";
+import { mkdirSync } from "node:fs";
+import { dirname } from "node:path";
+import { randomUUID } from "node:crypto";
+import { DB_PATH } from "./config.ts";
+import type { StructuredSymptom, Symptom, SymptomSource } from "./types.ts";
+
+if (DB_PATH !== ":memory:") mkdirSync(dirname(DB_PATH), { recursive: true });
+const db = new DatabaseSync(DB_PATH);
+db.exec(`
+  PRAGMA journal_mode = WAL;
+  CREATE TABLE IF NOT EXISTS symptoms (
+    id TEXT PRIMARY KEY,
+    text TEXT NOT NULL,
+    source TEXT NOT NULL,
+    at TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    severity INTEGER,
+    structured TEXT,
+    structure_error TEXT
+  );
+  CREATE INDEX IF NOT EXISTS symptoms_at ON symptoms (at DESC);
+`);
+
+type Row = {
+  id: string;
+  text: string;
+  source: string;
+  at: string;
+  created_at: string;
+  severity: number | null;
+  structured: string | null;
+  structure_error: string | null;
+};
+
+function fromRow(r: Row): Symptom {
+  return {
+    id: r.id,
+    text: r.text,
+    source: r.source as SymptomSource,
+    at: r.at,
+    createdAt: r.created_at,
+    severity: r.severity,
+    structured: r.structured ? (JSON.parse(r.structured) as StructuredSymptom) : null,
+    structureError: r.structure_error,
+  };
+}
+
+export function insertSymptom(input: { text: string; source: SymptomSource; at?: string; severity?: number | null }): Symptom {
+  const now = new Date().toISOString();
+  const id = randomUUID();
+  db.prepare(
+    "INSERT INTO symptoms (id, text, source, at, created_at, severity) VALUES (?, ?, ?, ?, ?, ?)",
+  ).run(id, input.text, input.source, input.at ?? now, now, input.severity ?? null);
+  return getSymptom(id)!;
+}
+
+export function setStructured(id: string, structured: StructuredSymptom | null, error: string | null): Symptom {
+  db.prepare("UPDATE symptoms SET structured = ?, structure_error = ? WHERE id = ?").run(
+    structured ? JSON.stringify(structured) : null,
+    error,
+    id,
+  );
+  return getSymptom(id)!;
+}
+
+export function getSymptom(id: string): Symptom | undefined {
+  const row = db.prepare("SELECT * FROM symptoms WHERE id = ?").get(id) as Row | undefined;
+  return row && fromRow(row);
+}
+
+export function listSymptoms(limit = 50): Symptom[] {
+  const rows = db.prepare("SELECT * FROM symptoms ORDER BY at DESC, created_at DESC LIMIT ?").all(limit) as Row[];
+  return rows.map(fromRow);
+}
+
+export function deleteSymptom(id: string): boolean {
+  return Number(db.prepare("DELETE FROM symptoms WHERE id = ?").run(id).changes) > 0;
+}

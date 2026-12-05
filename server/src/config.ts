@@ -1,0 +1,22 @@
+// All runtime settings, read once from the environment.
+
+/**
+ * Only TrustedRouter models tagged E2EE are allowed (Stiven's rule): there is no fallback to a
+ * non-E2EE model. `trustedrouter/e2e` is TrustedRouter's E2EE route; `whisper-large-v3-turbo` is
+ * tagged E2EE + ZDR in GET https://api.trustedrouter.com/v1/models. Override only with another
+ * E2EE-tagged id.
+ */
+export const E2EE_CHAT_MODEL = process.env.CHAT_MODEL || "trustedrouter/e2e";
+export const E2EE_TRANSCRIBE_MODEL = process.env.TRANSCRIBE_MODEL || "openai/whisper-large-v3-turbo";
+
+export const TRUSTED_ROUTER_BASE_URL = process.env.TRUSTED_ROUTER_BASE_URL || "https://api.trustedrouter.com/v1";
+export const TRUSTED_ROUTER_API_KEY = process.env.TRUSTED_ROUTER_API_KEY || "";
+
+export const PORT = Number(process.env.PORT || 8787);
+export const HOST = process.env.HOST || "0.0.0.0";
+export const DB_PATH = process.env.DB_PATH || "./data/heally.db";
+/** When set, every route except GET /health requires `Authorization: Bearer <API_TOKEN>`. */
+export const API_TOKEN = process.env.API_TOKEN || "";
+
+/** TrustedRouter's limit for transcription uploads. */
+export const MAX_AUDIO_BYTES = 7 * 1024 * 1024;
