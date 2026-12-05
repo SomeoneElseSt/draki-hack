@@ -93,7 +93,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 120 },
   // Questions and results are sibling sections on one spacing rhythm, not a bordered box beside a filled card.
   panel: { gap: SECTION_GAP },
-  label: { fontSize: 22, fontFamily: fonts.display, color: colors.text, marginTop: SECTION_GAP, marginBottom: HEADING_GAP },
+  label: { fontSize: 18, fontWeight: '700', color: colors.text, marginTop: SECTION_GAP, marginBottom: HEADING_GAP },
   cards: { gap: 12 },
   toggle: { alignSelf: 'center', paddingVertical: 14 },
   toggleText: { fontSize: 15, fontWeight: '600', color: colors.accentStrong },

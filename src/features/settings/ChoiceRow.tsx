@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, radius, fonts } from '../../theme';
+import { colors, radius } from '../../theme';
 
 type Props<T extends string> = {
   question: string;
@@ -36,7 +36,7 @@ export function ChoiceRow<T extends string>({ question, options, value, onChange
 
 const styles = StyleSheet.create({
   row: { gap: 12 },
-  question: { fontSize: 22, fontFamily: fonts.display, color: colors.text },
+  question: { fontSize: 18, fontWeight: '700', color: colors.text },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   choice: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: radius.pill, backgroundColor: colors.surface },
   choiceOn: { backgroundColor: colors.accent },
