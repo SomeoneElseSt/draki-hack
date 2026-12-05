@@ -19,8 +19,40 @@ function passagesOf(h: RawResult["highlights"]): string[] {
     .filter(Boolean);
 }
 
-export async function webSearch(query: string, numResults = 6): Promise<SearchHit[]> {
-  const body: Record<string, unknown> = { query, numResults, descriptionMaxCharacters: 400 };
+// Keyless search allows about 2 requests at a time (more get 429), so limit concurrency and retry 429s.
+const MAX_CONCURRENT = CONTEXT_DEV_API_KEY ? 6 : 2;
+let active = 0;
+const waiting: (() => void)[] = [];
+async function limited<T>(fn: () => Promise<T>): Promise<T> {
+  if (active >= MAX_CONCURRENT) await new Promise<void>((resolve) => waiting.push(resolve));
+  active++;
+  try {
+    return await fn();
+  } finally {
+    active--;
+    waiting.shift()?.();
+  }
+}
+
+export async function webSearch(
+  query: string,
+  opts: { numResults?: number; includeDomains?: string[] } = {},
+): Promise<SearchHit[]> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await limited(() => searchOnce(query, opts));
+    } catch (err) {
+      if (!(err instanceof RateLimited) || attempt >= 2) throw err;
+      await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+    }
+  }
+}
+
+class RateLimited extends Error {}
+
+async function searchOnce(query: string, opts: { numResults?: number; includeDomains?: string[] } = {}): Promise<SearchHit[]> {
+  const body: Record<string, unknown> = { query, numResults: opts.numResults ?? 6, descriptionMaxCharacters: 400 };
+  if (opts.includeDomains?.length) body.includeDomains = opts.includeDomains;
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (CONTEXT_DEV_API_KEY) {
     headers.Authorization = `Bearer ${CONTEXT_DEV_API_KEY}`;
@@ -36,6 +68,7 @@ export async function webSearch(query: string, numResults = 6): Promise<SearchHi
   });
   if (!res.ok) {
     const text = await res.text().catch(() => "");
+    if (res.status === 429) throw new RateLimited(`context.dev 429: ${text.slice(0, 200)}`);
     throw new Error(`context.dev ${res.status}: ${text.slice(0, 300)}`);
   }
   const data = (await res.json()) as { results?: RawResult[] };

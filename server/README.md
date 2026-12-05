@@ -83,7 +83,7 @@ of symptoms. Never a diagnosis; show `disclaimer` with it.
     why: string;                      // "People with similar symptoms reported..."
     whatHelped: string[]; whatMadeWorse: string[];
     whenToSeeADoctor: string | null;
-    sources: { title: string; url: string; site: string }[];
+    sources: { title: string; url: string; site: string; kind: "community" | "clinical" }[];
   }[];
   queries: string[];                  // the generic queries sent to context.dev
   basedOn: string[];                  // symptom ids
@@ -94,8 +94,10 @@ of symptoms. Never a diagnosis; show `disclaimer` with it.
 
 How it works: the E2EE model writes 1-3 **generic** queries from the symptoms (no names, dates or
 other personal details, and the server strips emails, phone numbers, URLs and dates as a last
-check). Only those queries go to context.dev, which searches Reddit, forums and research papers;
-the E2EE model then summarizes the results, citing them. With `CONTEXT_DEV_API_KEY` set it reads
+check). Only those queries go to context.dev. Each one is searched on Reddit, Quora and health forums
+(people's own accounts, `kind: "community"`), plus one plain search for a few clinical pages for
+grounding (`kind: "clinical"`). The E2EE model summarizes mainly from the community accounts,
+citing them, and any notes about its own process are stripped from user-facing fields. With `CONTEXT_DEV_API_KEY` set it reads
 passages from each page; without it, keyless search gives titles and snippets only (rate limited).
 Set `ENRICH_INTERVAL_MINUTES` to refresh in the background after new symptoms are logged.
 

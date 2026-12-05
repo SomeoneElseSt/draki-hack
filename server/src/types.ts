@@ -15,7 +15,13 @@ export type StructuredSymptom = {
   summary: string;
 };
 
-export type EnrichmentSource = { title: string; url: string; site: string };
+export type EnrichmentSource = {
+  title: string;
+  url: string;
+  site: string;
+  /** "community": people's own accounts (Reddit, Quora, forums); "clinical": a medical reference page. */
+  kind: "community" | "clinical";
+};
 
 /** What people with similar symptoms reported online. Never a diagnosis. */
 export type Enrichment = {
