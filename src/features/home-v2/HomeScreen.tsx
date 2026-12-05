@@ -11,7 +11,6 @@ import { addDays, dayKey, timeLabel } from '../../lib/dates';
 import { BodyMap } from '../symptoms/BodyMap';
 import { colors, fonts, radius, TAB_BAR_CLEARANCE } from '../../theme';
 
-const USER_NAME = 'Stiven';
 const WEEK_LENGTH = 7;
 const HERO_MAP = 110;
 const ROW_MAP = 34;
@@ -28,13 +27,6 @@ const ACTIONS: Action[] = [
   { icon: 'chatbubble-ellipses', label: 'Ask', href: '/chat' },
   { icon: 'share-outline', label: 'Export', href: '/settings/export' },
 ];
-
-function greeting(now: Date): string {
-  const hour = now.getHours();
-  if (hour < 12) return 'Good morning';
-  if (hour < 18) return 'Good afternoon';
-  return 'Good evening';
-}
 
 function sleepLabel(seconds: number | null): string {
   if (seconds === null) return '–';
@@ -135,7 +127,6 @@ export function HomeScreen() {
           {/* Same position and font as the Chat title so tabs line up. */}
           <View style={styles.header}>
             <Text style={styles.title}>Home</Text>
-            <Text style={styles.greeting}>{greeting(now)}, {USER_NAME}</Text>
           </View>
 
           <View style={styles.heroBody}>
@@ -236,7 +227,6 @@ const styles = StyleSheet.create({
   hero: { paddingBottom: 28, backgroundColor: colors.background },
   header: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingHorizontal: 20 },
   title: { fontSize: 40, fontFamily: fonts.display, color: colors.text },
-  greeting: { fontSize: 15, fontWeight: '500', color: colors.textMuted },
   heroBody: { alignItems: 'center', marginTop: 16 },
   halo: { alignItems: 'center', justifyContent: 'center', borderRadius: 999 },
   haloOuter: { width: 230, height: 230, backgroundColor: colors.accentSoft, opacity: 1 },
