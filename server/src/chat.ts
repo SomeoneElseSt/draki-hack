@@ -22,9 +22,10 @@ const CHAT_SCHEMA = {
       description:
         "Set only when the latest message reports a symptom happening now. Null for questions, summaries and history, and when unsure.",
       additionalProperties: false,
-      required: ["text", "severity"],
+      required: ["symptom", "bodyArea", "severity"],
       properties: {
-        text: { type: "string", description: "The symptom in the user's own words, first person." },
+        symptom: { type: "string", description: "Short noun phrase for the symptom the user states, e.g. 'sore throat', 'wrist pain'." },
+        bodyArea: { type: ["string", "null"], description: "Body area the user names, else null." },
         severity: { type: ["integer", "null"], minimum: 1, maximum: 10 },
       },
     },
@@ -95,11 +96,24 @@ suggest what to note down next time, and encourage seeing a clinician when somet
 sudden, or persistent. If the user describes an emergency (e.g. chest pain with breathlessness, signs of
 stroke, thoughts of self-harm), tell them to contact emergency services right away.
 
-Logging rule: log a symptom (newSymptom) only when the latest message reports a symptom happening now.
-Never log for questions, summaries or history. If unsure, don't log. When you don't log, never say you
+Logging rule: set newSymptom only when the latest user message itself states a symptom they have right
+now. A request to summarize, list, explain or look back at symptoms is never a symptom report, even if
+earlier symptoms are in the log: newSymptom is null. Never take a symptom from the log or from your own
+reply. If unsure, null. When you don't log, never say you
 noted, logged or recorded anything; when you do, say so briefly.
 Keep replies short: two to four sentences. Never mention time zone names or clock formats: the times
 you are given are already the user's local time.`;
+
+type ProposedSymptom = { symptom: string; bodyArea: string | null; severity: number | null };
+
+const SIDE_WORDS = new Set(["left", "right", "upper", "lower", "mild", "sore"]);
+
+/** True when a key word of the model's symptom/bodyArea shows up in the user's message. */
+function mentionsSymptom(message: string, proposed: ProposedSymptom): boolean {
+  const lower = message.toLowerCase();
+  const words = `${proposed.symptom ?? ""} ${proposed.bodyArea ?? ""}`.toLowerCase().split(/[^a-z]+/);
+  return words.some((w) => w.length >= 3 && !SIDE_WORDS.has(w) && lower.includes(w));
+}
 
 export type ChatTurn = { role: "user" | "assistant"; content: string };
 
@@ -111,15 +125,12 @@ export async function runChat(turns: ChatTurn[], timeZone?: string): Promise<{ r
     { role: "system", content: `${SYSTEM_PROMPT}\n\n${history}` },
     ...turns,
   ];
-  const out = await chatJSON<{ reply: string; newSymptom: { text: string; severity: number | null } | null }>(
-    messages,
-    "chat_reply",
-    CHAT_SCHEMA,
-  );
-  const proposedText = out.newSymptom?.text?.trim();
-  if (!proposedText) return { reply: String(out.reply ?? "").trim(), logged: null };
+  const out = await chatJSON<{ reply: string; newSymptom: ProposedSymptom | null }>(messages, "chat_reply", CHAT_SCHEMA);
+  const reply = String(out.reply ?? "").trim();
+  const userMessage = turns.at(-1)?.content.trim() ?? "";
+  if (!out.newSymptom || !mentionsSymptom(userMessage, out.newSymptom)) return { reply, logged: null };
 
-
-  const logged = await logSymptom({ text: proposedText, source: "chat", severity: out.newSymptom?.severity ?? null });
-  return { reply: String(out.reply ?? "").trim(), logged };
+  // The stored text is always the user's own message, never model-written text.
+  const logged = await logSymptom({ text: userMessage, source: "chat", severity: out.newSymptom.severity ?? null });
+  return { reply, logged };
 }
