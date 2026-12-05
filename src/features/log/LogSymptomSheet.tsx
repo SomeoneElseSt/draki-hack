@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -53,7 +53,9 @@ export function LogSymptomSheet() {
   const [phase, setPhase] = useState<Phase>({ kind: 'compose' });
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [mode, setMode] = useState<Mode>('symptom');
+  // Home's "Record visit" action opens the sheet with ?mode=visit.
+  const params = useLocalSearchParams<{ mode?: Mode }>();
+  const [mode, setMode] = useState<Mode>(params.mode === 'visit' ? 'visit' : 'symptom');
   const dictation = useDictation((spoken) => setText((current) => (current ? `${current} ${spoken}` : spoken)));
 
   async function submit() {

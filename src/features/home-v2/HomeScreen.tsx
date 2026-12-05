@@ -1,19 +1,34 @@
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import * as Haptics from 'expo-haptics';
-import { router, useFocusEffect } from 'expo-router';
+import { Href, router, useFocusEffect } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LogSymptomButton } from '../../components/LogSymptomButton';
-import { DailyVitals, Symptom, latestVitals, listSymptoms, symptomTitle } from '../../lib/api';
-import { addDays, dayKey } from '../../lib/dates';
+import { DailyVitals, Symptom, VisitSummary, latestVitals, listSymptoms, listVisits, symptomTitle } from '../../lib/api';
+import { addDays, dayKey, timeLabel } from '../../lib/dates';
 import { BodyMap } from '../symptoms/BodyMap';
-import { colors, fonts, TAB_BAR_CLEARANCE } from '../../theme';
+import { colors, fonts, radius, TAB_BAR_CLEARANCE } from '../../theme';
 
 const USER_NAME = 'Stiven';
 const WEEK_LENGTH = 7;
-const MAP_SIZE = 96;
+const HERO_MAP = 132;
+const ROW_MAP = 34;
+const RECENT_COUNT = 3;
 const SECONDS_PER_HOUR = 3600;
 const WEEKDAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+const GLASS = isLiquidGlassAvailable();
+
+type Action = { icon: keyof typeof Ionicons.glyphMap; label: string; href: Href };
+
+const ACTIONS: Action[] = [
+  { icon: 'add', label: 'Log', href: '/log' },
+  { icon: 'mic', label: 'Record visit', href: { pathname: '/log', params: { mode: 'visit' } } },
+  { icon: 'chatbubble-ellipses', label: 'Ask', href: '/chat' },
+  { icon: 'share-outline', label: 'Export', href: '/settings/export' },
+];
 
 function greeting(now: Date): string {
   const hour = now.getHours();
@@ -23,8 +38,16 @@ function greeting(now: Date): string {
 }
 
 function sleepLabel(seconds: number | null): string {
-  if (seconds === null) return 'No data';
+  if (seconds === null) return '–';
   return `${Math.floor(seconds / SECONDS_PER_HOUR)}h ${Math.round((seconds % SECONDS_PER_HOUR) / 60)}m`;
+}
+
+function bodyText(symptom: Symptom): string {
+  return [symptom.structured?.bodyArea, symptom.structured?.symptom, symptom.text].filter(Boolean).join(' ');
+}
+
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 // Darker pink for busier days; an empty day keeps only an outline.
@@ -35,18 +58,56 @@ function dayStyle(count: number) {
   return styles.dayHeavy;
 }
 
-function bodyText(symptom: Symptom): string {
-  return [symptom.structured?.bodyArea, symptom.structured?.symptom, symptom.text].filter(Boolean).join(' ');
+function QuickAction({ action }: { action: Action }) {
+  return (
+    <Pressable
+      style={styles.action}
+      accessibilityLabel={action.label}
+      onPress={() => {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        router.push(action.href);
+      }}
+    >
+      <GlassView isInteractive glassEffectStyle="regular" style={[styles.actionDisc, !GLASS && styles.actionFallback]}>
+        <Ionicons name={action.icon} size={22} color={colors.text} />
+      </GlassView>
+      <Text style={styles.actionLabel}>{action.label}</Text>
+    </Pressable>
+  );
+}
+
+function Card({ title, onMore, children }: { title: string; onMore?: () => void; children: React.ReactNode }) {
+  return (
+    <View style={styles.card}>
+      <Pressable style={styles.cardHeader} disabled={!onMore} onPress={onMore}>
+        <Text style={styles.cardTitle}>{title}</Text>
+        {onMore ? <Ionicons name="chevron-forward" size={16} color={colors.textMuted} /> : null}
+      </Pressable>
+      {children}
+    </View>
+  );
+}
+
+function Stat({ icon, value, label }: { icon: keyof typeof Ionicons.glyphMap; value: string; label: string }) {
+  return (
+    <View style={styles.tile}>
+      <Ionicons name={icon} size={18} color={colors.accentStrong} />
+      <Text style={styles.tileValue} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
+      <Text style={styles.tileLabel} numberOfLines={1}>{label}</Text>
+    </View>
+  );
 }
 
 export function HomeScreen() {
   const insets = useSafeAreaInsets();
   const [symptoms, setSymptoms] = useState<Symptom[]>([]);
+  const [visits, setVisits] = useState<VisitSummary[]>([]);
   const [vitals, setVitals] = useState<DailyVitals | null>(null);
 
   useFocusEffect(
     useCallback(() => {
       listSymptoms().then((result) => result.ok && setSymptoms(result.data));
+      listVisits().then((result) => result.ok && setVisits(result.data));
       latestVitals().then((result) => setVitals(result.ok ? result.data : null));
     }, []),
   );
@@ -64,103 +125,145 @@ export function HomeScreen() {
   }, [symptoms]);
 
   const today = symptoms.filter((symptom) => dayKey(new Date(symptom.at)) === todayKey);
+  const weekTotal = week.reduce((sum, day) => sum + (countByDay.get(dayKey(day)) ?? 0), 0);
+  const recent = symptoms.slice(0, RECENT_COUNT);
+  const lastVisit = visits[0];
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top']}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.greeting}>{greeting(now)}, {USER_NAME}</Text>
-        <Text style={styles.date}>{now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</Text>
-
-        <View style={styles.today}>
-          <View style={styles.map}>
-            <BodyMap texts={today.map(bodyText)} size={MAP_SIZE} />
+    <View style={styles.screen}>
+      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 140 }} showsVerticalScrollIndicator={false}>
+        <LinearGradient colors={[colors.accent, colors.accentSoft, colors.surface]} locations={[0, 0.6, 1]} style={[styles.hero, { paddingTop: insets.top + 12 }]}>
+          <View style={styles.topBar}>
+            <Pressable style={styles.avatar} accessibilityLabel="Settings" onPress={() => router.push('/settings')}>
+              <Text style={styles.avatarText}>{USER_NAME.charAt(0)}</Text>
+            </Pressable>
+            <Text style={styles.greeting}>{greeting(now)}, {USER_NAME}</Text>
           </View>
-          <View style={styles.todayText}>
-            <Text style={styles.todayCount}>
-              {today.length === 0 ? 'Nothing logged today' : `${today.length} ${today.length === 1 ? 'symptom' : 'symptoms'} today`}
-            </Text>
-            {today.slice(0, 3).map((symptom) => (
-              <Text key={symptom.id} style={styles.todayItem} numberOfLines={1}>
-                {symptomTitle(symptom).charAt(0).toUpperCase() + symptomTitle(symptom).slice(1)}
-              </Text>
+
+          <View style={styles.heroBody}>
+            <BodyMap texts={today.map(bodyText)} size={HERO_MAP} />
+            <Text style={styles.heroLabel}>Today · {now.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</Text>
+            <Text style={styles.heroNumber}>{today.length}</Text>
+            <Text style={styles.heroCaption}>{today.length === 1 ? 'symptom logged' : 'symptoms logged'}</Text>
+          </View>
+
+          <View style={styles.actions}>
+            {ACTIONS.map((action) => (
+              <QuickAction key={action.label} action={action} />
             ))}
           </View>
-        </View>
+        </LinearGradient>
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>This week</Text>
-          <View style={styles.week}>
-            {week.map((day) => {
-              const key = dayKey(day);
-              return (
-                <Pressable
-                  key={key}
-                  style={styles.weekDay}
-                  onPress={() => {
-                    Haptics.selectionAsync();
-                    router.push({ pathname: '/symptoms', params: { day: key } });
-                  }}
-                >
-                  <Text style={[styles.weekLetter, key === todayKey && styles.weekLetterToday]}>{WEEKDAY_LETTERS[day.getDay()]}</Text>
-                  <View style={[styles.dayDot, dayStyle(countByDay.get(key) ?? 0)]} />
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
-
-        {vitals ? (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Body</Text>
-            <View style={styles.stats}>
-              <View>
-                <Text style={styles.statValue}>{vitals.steps?.toLocaleString('en-US') ?? 'No data'}</Text>
-                <Text style={styles.statLabel}>Steps</Text>
-              </View>
-              <View>
-                <Text style={styles.statValue}>{vitals.restingHeartRate ?? 'No data'}</Text>
-                <Text style={styles.statLabel}>Resting HR</Text>
-              </View>
-              <View>
-                <Text style={styles.statValue}>{sleepLabel(vitals.sleepSeconds)}</Text>
-                <Text style={styles.statLabel}>Sleep</Text>
-              </View>
+        <View style={styles.cards}>
+          <Card title={`This week · ${weekTotal}`} onMore={() => router.push('/symptoms')}>
+            <View style={styles.week}>
+              {week.map((day) => {
+                const key = dayKey(day);
+                return (
+                  <Pressable key={key} style={styles.weekDay} onPress={() => router.push({ pathname: '/symptoms', params: { day: key } })}>
+                    <Text style={[styles.weekLetter, key === todayKey && styles.weekLetterToday]}>{WEEKDAY_LETTERS[day.getDay()]}</Text>
+                    <View style={[styles.dayDot, dayStyle(countByDay.get(key) ?? 0)]} />
+                  </Pressable>
+                );
+              })}
             </View>
-          </View>
-        ) : null}
+          </Card>
 
+          {vitals ? (
+            <View style={styles.tiles}>
+              <Stat icon="footsteps" value={vitals.steps?.toLocaleString('en-US') ?? '–'} label="Steps" />
+              <Stat icon="heart" value={vitals.restingHeartRate ? `${vitals.restingHeartRate}` : '–'} label="Resting HR" />
+              <Stat icon="moon" value={sleepLabel(vitals.sleepSeconds)} label="Sleep" />
+            </View>
+          ) : null}
+
+          {lastVisit ? (
+            <Pressable style={styles.card} onPress={() => router.push(`/visit/${lastVisit.id}`)}>
+              <View style={styles.row}>
+                <View style={styles.rowIcon}>
+                  <MaterialCommunityIcons name="stethoscope" size={20} color={colors.text} />
+                </View>
+                <View style={styles.rowBody}>
+                  <Text style={styles.rowTitle} numberOfLines={1}>{lastVisit.title}</Text>
+                  <Text style={styles.rowMeta}>
+                    Last visit · {new Date(lastVisit.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                  </Text>
+                </View>
+                <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+              </View>
+            </Pressable>
+          ) : null}
+
+          {recent.length ? (
+            <Card title="Recent" onMore={() => router.push('/symptoms')}>
+              {recent.map((symptom, index) => (
+                <Pressable
+                  key={symptom.id}
+                  style={[styles.row, index > 0 && styles.rowDivider]}
+                  onPress={() => router.push(`/symptom/${symptom.id}`)}
+                >
+                  <View style={styles.rowIcon}>
+                    <BodyMap text={bodyText(symptom)} size={ROW_MAP} />
+                  </View>
+                  <View style={styles.rowBody}>
+                    <Text style={styles.rowTitle} numberOfLines={1}>{capitalize(symptomTitle(symptom))}</Text>
+                    <Text style={styles.rowMeta}>{timeLabel(symptom.at)}</Text>
+                  </View>
+                </Pressable>
+              ))}
+            </Card>
+          ) : null}
+        </View>
       </ScrollView>
 
       <View style={[styles.fab, { bottom: insets.bottom + TAB_BAR_CLEARANCE }]}>
         <LogSymptomButton onPress={() => router.push('/log')} />
       </View>
-    </SafeAreaView>
+    </View>
   );
 }
 
+const ACTION_SIZE = 52;
+const DOT = 30;
+
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  content: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 200 },
-  greeting: { fontSize: 38, lineHeight: 44, fontFamily: fonts.displayBold, color: colors.text },
-  date: { fontSize: 16, color: colors.textMuted, marginTop: 4 },
-  today: { flexDirection: 'row', alignItems: 'center', gap: 18, marginTop: 28 },
-  map: { width: MAP_SIZE + 12, height: MAP_SIZE + 24, borderRadius: 20, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
-  todayText: { flex: 1, gap: 4 },
-  todayCount: { fontSize: 20, lineHeight: 25, fontWeight: '700', color: colors.text, marginBottom: 2 },
-  todayItem: { fontSize: 15, color: colors.textMuted },
-  section: { marginTop: 36, gap: 14 },
-  sectionTitle: { fontSize: 18, fontWeight: '700', color: colors.text },
+  screen: { flex: 1, backgroundColor: colors.surface },
+  hero: { paddingHorizontal: 20, paddingBottom: 28 },
+  topBar: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  avatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { fontSize: 16, fontWeight: '700', color: colors.text },
+  greeting: { fontSize: 22, fontFamily: fonts.displayBold, color: colors.text },
+  heroBody: { alignItems: 'center', marginTop: 20 },
+  heroLabel: { fontSize: 14, fontWeight: '600', color: colors.text, opacity: 0.6, marginTop: 12 },
+  heroNumber: { fontSize: 64, lineHeight: 70, fontWeight: '700', color: colors.text, fontVariant: ['tabular-nums'] },
+  heroCaption: { fontSize: 15, color: colors.text, opacity: 0.7 },
+  actions: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 24 },
+  action: { alignItems: 'center', gap: 6, width: 80 },
+  actionDisc: { width: ACTION_SIZE, height: ACTION_SIZE, borderRadius: ACTION_SIZE / 2, alignItems: 'center', justifyContent: 'center' },
+  actionFallback: { backgroundColor: 'rgba(255,255,255,0.7)' },
+  actionLabel: { fontSize: 13, fontWeight: '500', color: colors.text },
+  cards: { paddingHorizontal: 16, gap: 12 },
+  card: { backgroundColor: colors.background, borderRadius: 20, padding: 16, gap: 12 },
+  cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  cardTitle: { fontSize: 17, fontWeight: '700', color: colors.text },
   week: { flexDirection: 'row', justifyContent: 'space-between' },
-  weekDay: { alignItems: 'center', gap: 8, paddingHorizontal: 4 },
-  weekLetter: { fontSize: 13, color: colors.textMuted },
+  weekDay: { alignItems: 'center', gap: 6 },
+  weekLetter: { fontSize: 12, color: colors.textMuted },
   weekLetterToday: { color: colors.text, fontWeight: '700' },
-  dayDot: { width: 30, height: 30, borderRadius: 15 },
+  dayDot: { width: DOT, height: DOT, borderRadius: DOT / 2 },
   dayEmpty: { borderWidth: 1, borderColor: colors.border },
   dayLight: { backgroundColor: colors.accentSoft },
   dayMedium: { backgroundColor: colors.accent },
   dayHeavy: { backgroundColor: colors.accentStrong },
-  stats: { flexDirection: 'row', gap: 32 },
-  statValue: { fontSize: 22, fontWeight: '700', color: colors.text },
-  statLabel: { fontSize: 13, color: colors.textMuted },
+  tiles: { flexDirection: 'row', gap: 12 },
+  tile: { flex: 1, backgroundColor: colors.background, borderRadius: 20, padding: 14, gap: 4 },
+  tileValue: { fontSize: 18, fontWeight: '700', color: colors.text, marginTop: 6 },
+  tileLabel: { fontSize: 12, color: colors.textMuted },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.border, paddingTop: 12 },
+  rowIcon: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  rowBody: { flex: 1, gap: 2 },
+  rowTitle: { fontSize: 16, fontWeight: '600', color: colors.text },
+  rowMeta: { fontSize: 13, color: colors.textMuted },
   fab: { position: 'absolute', right: 20 },
 });

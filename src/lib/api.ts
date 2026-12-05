@@ -166,7 +166,8 @@ export function latestVitals(): Promise<ApiResult<DailyVitals & { lastSyncedAt: 
 }
 
 export type VisitSummary = { id: string; at: string; createdAt: string; durationSeconds: number; title: string; summary: string };
-export type Visit = VisitSummary & { transcript: string };
+export type VisitTurn = { speaker: string; text: string };
+export type Visit = VisitSummary & { transcript: string; turns?: VisitTurn[] };
 
 export function uploadVisit(fileUri: string, at: string): Promise<ApiResult<Visit>> {
   return uploadAudio('/visits', fileUri, { at });
