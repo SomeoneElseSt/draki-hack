@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useRef, useState } from 'react';
+import { Image } from 'expo-image';
 import { FlatList, KeyboardAvoidingView, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MicButton } from '../../components/MicButton';
@@ -53,7 +54,11 @@ export function ChatScreen() {
           contentContainerStyle={styles.thread}
           onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
           keyboardDismissMode="interactive"
-          ListEmptyComponent={<Text style={styles.empty}>Ask anything about how you've been feeling.</Text>}
+          ListEmptyComponent={
+            <View style={styles.empty}>
+              <Image source={require('../../../assets/illustrations/chat-empty.png')} style={styles.illustration} contentFit="contain" />
+            </View>
+          }
           ListFooterComponent={thinking ? <TypingDots /> : undefined}
         />
         <View style={[styles.composer, { marginBottom: COMPOSER_GAP }]}>
@@ -104,7 +109,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   title: { fontSize: 34, fontWeight: '800', color: colors.text, marginTop: 12, marginBottom: 4, paddingHorizontal: 20 },
   thread: { padding: 16, gap: 14, flexGrow: 1 },
-  empty: { color: colors.textMuted, fontSize: 16, textAlign: 'center', marginTop: 80 },
+  empty: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  illustration: { width: 240, height: 240 },
   userBubble: { alignSelf: 'flex-end', maxWidth: '82%', backgroundColor: colors.accent, borderRadius: 22, borderBottomRightRadius: 6, paddingHorizontal: 16, paddingVertical: 10 },
   userText: { fontSize: 16, lineHeight: 22, color: colors.text },
   assistant: { alignSelf: 'flex-start', maxWidth: '92%', gap: 6 },
