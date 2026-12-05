@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Symptom, listSymptoms } from '../../lib/api';
 import { dayKey } from '../../lib/dates';
 import { MonthView } from './MonthView';
-import { colors } from '../../theme';
+import { colors, fonts } from '../../theme';
 import { SymptomPill } from './SymptomPill';
 import { WeekStrip } from './WeekStrip';
 
@@ -104,7 +104,7 @@ export function SymptomsScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
-  title: { fontSize: 34, fontWeight: '800', color: colors.text, paddingHorizontal: 20 },
+  title: { fontSize: 40, fontFamily: fonts.display, color: colors.text, paddingHorizontal: 20 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingRight: 20, marginTop: 12, marginBottom: 12 },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginTop: 8 },
   list: { padding: 16, paddingBottom: 120 },

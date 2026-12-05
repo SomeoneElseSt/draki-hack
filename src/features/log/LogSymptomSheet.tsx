@@ -8,7 +8,7 @@ import { PulseOrb } from '../../components/PulseOrb';
 import { Symptom, createSymptom, symptomSeverity, symptomTitle } from '../../lib/api';
 import { useDictation } from '../../lib/useDictation';
 import { useKeyboardHeight } from '../../lib/useKeyboardHeight';
-import { colors, radius } from '../../theme';
+import { colors, radius, fonts } from '../../theme';
 
 type Phase = { kind: 'compose' } | { kind: 'saving' } | { kind: 'done'; symptom: Symptom };
 
@@ -126,7 +126,7 @@ const styles = StyleSheet.create({
   grabberHitArea: { position: 'absolute', top: 0, left: 0, right: 0, height: 28, zIndex: 1 },
   sheet: { flex: 1, padding: 24, paddingTop: 32, paddingBottom: 28, backgroundColor: colors.background, gap: 12 },
   center: { alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 26, fontWeight: '800', color: colors.text },
+  title: { fontSize: 32, fontFamily: fonts.display, color: colors.text },
   // Fills the sheet so the mic and send buttons sit at its bottom edge.
   input: {
     flex: 1, minHeight: 120, fontSize: 19, lineHeight: 26, color: colors.text, textAlignVertical: 'top',

@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, FlatList, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, radius } from '../../theme';
+import { colors, radius, fonts } from '../../theme';
 import { Thread } from './threads';
 
 const PANEL_SHARE = 0.84;
@@ -97,7 +97,7 @@ const styles = StyleSheet.create({
     shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 24, shadowOffset: { width: 4, height: 0 },
   },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, marginBottom: 12 },
-  title: { fontSize: 34, fontWeight: '800', color: colors.text },
+  title: { fontSize: 40, fontFamily: fonts.display, color: colors.text },
   newChat: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.accent, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 8 },
   newChatText: { fontSize: 15, fontWeight: '600', color: colors.text },
   list: { paddingHorizontal: 12, gap: 4 },

@@ -10,7 +10,7 @@ import { GlassButtonGroup } from '../../components/GlassButtonGroup';
 import { useDictation } from '../../lib/useDictation';
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { useKeyboardHeight } from '../../lib/useKeyboardHeight';
-import { colors, radius, TAB_BAR_CLEARANCE } from '../../theme';
+import { colors, radius, TAB_BAR_CLEARANCE, fonts } from '../../theme';
 import { ThreadsDrawer } from './ThreadsDrawer';
 import { Thread, Turn, newThreadId, useThreads } from './threads';
 import { TypingDots } from './TypingDots';
@@ -165,7 +165,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingRight: 20, marginTop: 12, marginBottom: 4 },
-  title: { fontSize: 34, fontWeight: '800', color: colors.text, paddingHorizontal: 20 },
+  title: { fontSize: 40, fontFamily: fonts.display, color: colors.text, paddingHorizontal: 20 },
   thread: { padding: 16, gap: 14, flexGrow: 1 },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   illustration: { width: 200, height: 200 },

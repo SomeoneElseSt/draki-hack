@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Href, router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useProfile } from '../../lib/profile';
-import { colors } from '../../theme';
+import { colors, fonts } from '../../theme';
 import { Avatar } from './Avatar';
 
 const USER_NAME = 'Stiven';
@@ -42,7 +42,7 @@ export function SettingsHome() {
 const styles = StyleSheet.create({
   content: { paddingBottom: 120 },
   profile: { alignItems: 'center', gap: 16, paddingTop: 24, paddingBottom: 48 },
-  name: { fontSize: 30, fontFamily: 'Georgia', color: colors.text },
+  name: { fontSize: 36, fontFamily: fonts.display, color: colors.text },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 20, marginHorizontal: 20 },
   rowDivider: { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
   rowPressed: { opacity: 0.5 },

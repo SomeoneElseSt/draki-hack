@@ -25,7 +25,8 @@
       "expo-router",
       "expo-audio",
       "expo-sharing",
-      "expo-image"
+      "expo-image",
+      "expo-font"
     ],
     "scheme": "heally"
   }

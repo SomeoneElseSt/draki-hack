@@ -15,3 +15,6 @@ export const radius = { pill: 999, card: 20 };
 
 // Gap between floating controls and the native tab bar, above the bottom safe-area inset. Measured on device.
 export const TAB_BAR_CLEARANCE = 14;
+
+// Display serif for screen titles; loaded in app/_layout.tsx.
+export const fonts = { display: 'InstrumentSerif_400Regular' };
