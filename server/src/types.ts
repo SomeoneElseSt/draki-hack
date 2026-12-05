@@ -84,3 +84,23 @@ export type Vitals = {
 };
 
 export type VitalsInput = Omit<Vitals, "updatedAt">;
+
+/** A recorded doctor's appointment: transcribed, then summarised for the patient. */
+export type Visit = {
+  id: string;
+  /** ISO 8601: when the visit happened (defaults to when it was uploaded). */
+  at: string;
+  /** ISO 8601: when the server stored it. */
+  createdAt: string;
+  /** Length of the recording, from the PCM byte length. */
+  durationSeconds: number;
+  /** e.g. "Visit with Dr. Lee about knee pain", or "Doctor visit" when no name is known. */
+  title: string;
+  /** Plain-text recap with short labelled sections; only what was said in the visit. */
+  summary: string;
+  /** Full speech-to-text of the recording. */
+  transcript: string;
+};
+
+/** What GET /visits returns: the row without the (long) transcript. */
+export type VisitListItem = Omit<Visit, "transcript">;

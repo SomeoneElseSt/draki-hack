@@ -5,7 +5,7 @@ import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { randomUUID } from "node:crypto";
 import { DB_PATH } from "./config.ts";
-import type { Enrichment, StructuredSymptom, Symptom, SymptomEnrichment, SymptomSource, Vitals, VitalsInput, VitalsSource } from "./types.ts";
+import type { Enrichment, StructuredSymptom, Symptom, SymptomEnrichment, SymptomSource, Visit, VisitListItem, Vitals, VitalsInput, VitalsSource } from "./types.ts";
 
 if (DB_PATH !== ":memory:") mkdirSync(dirname(DB_PATH), { recursive: true });
 const db = new DatabaseSync(DB_PATH);
@@ -30,6 +30,16 @@ db.exec(`
     symptom_id TEXT PRIMARY KEY,
     result TEXT NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS visits (
+    id TEXT PRIMARY KEY,
+    at TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    duration_seconds INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    summary TEXT NOT NULL,
+    transcript TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS visits_at ON visits (at DESC);
   CREATE TABLE IF NOT EXISTS vitals (
     date TEXT PRIMARY KEY,
     steps REAL,
@@ -180,4 +190,58 @@ export function latestVitals(): { vitals: Vitals; lastSyncedAt: string } | undef
 
 export function deleteVitals(date: string): boolean {
   return Number(db.prepare("DELETE FROM vitals WHERE date = ?").run(date).changes) > 0;
+}
+
+type VisitRow = {
+  id: string;
+  at: string;
+  created_at: string;
+  duration_seconds: number;
+  title: string;
+  summary: string;
+  transcript: string;
+};
+
+function visitFromRow(r: VisitRow): Visit {
+  return {
+    id: r.id,
+    at: r.at,
+    createdAt: r.created_at,
+    durationSeconds: r.duration_seconds,
+    title: r.title,
+    summary: r.summary,
+    transcript: r.transcript,
+  };
+}
+
+export function insertVisit(input: Omit<Visit, "id" | "createdAt">): Visit {
+  const id = randomUUID();
+  db.prepare(
+    "INSERT INTO visits (id, at, created_at, duration_seconds, title, summary, transcript) VALUES (?, ?, ?, ?, ?, ?, ?)",
+  ).run(id, input.at, new Date().toISOString(), input.durationSeconds, input.title, input.summary, input.transcript);
+  return getVisit(id)!;
+}
+
+export function getVisit(id: string): Visit | undefined {
+  const row = db.prepare("SELECT * FROM visits WHERE id = ?").get(id) as VisitRow | undefined;
+  return row && visitFromRow(row);
+}
+
+/** Newest first, without the transcript so the list stays light. */
+export function listVisits(limit = 50): VisitListItem[] {
+  const rows = db
+    .prepare("SELECT id, at, created_at, duration_seconds, title, summary FROM visits ORDER BY at DESC, created_at DESC LIMIT ?")
+    .all(limit) as Omit<VisitRow, "transcript">[];
+  return rows.map((r) => ({
+    id: r.id,
+    at: r.at,
+    createdAt: r.created_at,
+    durationSeconds: r.duration_seconds,
+    title: r.title,
+    summary: r.summary,
+  }));
+}
+
+export function deleteVisit(id: string): boolean {
+  return Number(db.prepare("DELETE FROM visits WHERE id = ?").run(id).changes) > 0;
 }

@@ -28,6 +28,13 @@ export const ENRICH_INTERVAL_MINUTES = Number(process.env.ENRICH_INTERVAL_MINUTE
 /** TrustedRouter's limit for transcription uploads. */
 export const MAX_AUDIO_BYTES = 7 * 1024 * 1024;
 
+/** Largest doctor-visit recording POST /visits accepts: 16 kHz mono 16-bit WAV, about 78 minutes. */
+export const MAX_VISIT_BYTES = 150 * 1024 * 1024;
+/** Each visit chunk is this long: 180 s * 32 KB/s = 5.76 MB, safely under MAX_AUDIO_BYTES. */
+export const VISIT_CHUNK_SECONDS = 180;
+/** Transcription requests in flight at once for one visit. */
+export const VISIT_TRANSCRIBE_CONCURRENCY = 2;
+
 /**
  * Max characters of symptom history sent with a chat request (roughly 4 chars per token).
  * `trustedrouter/e2e` advertises a 1M-token context, but the pool has smaller models too, so the

@@ -28,7 +28,7 @@ async function readError(res: Response): Promise<TrustedRouterError> {
 }
 
 /** Plain chat completion; returns the assistant's text. */
-export async function chat(messages: ChatMessage[], opts: { jsonSchema?: { name: string; schema: object } } = {}): Promise<string> {
+export async function chat(messages: ChatMessage[], opts: { jsonSchema?: { name: string; schema: object }; timeoutMs?: number } = {}): Promise<string> {
   const body: Record<string, unknown> = { model: E2EE_CHAT_MODEL, messages };
   if (opts.jsonSchema) {
     body.response_format = { type: "json_schema", json_schema: { name: opts.jsonSchema.name, strict: true, schema: opts.jsonSchema.schema } };
@@ -37,7 +37,7 @@ export async function chat(messages: ChatMessage[], opts: { jsonSchema?: { name:
     method: "POST",
     headers: { ...authHeaders(), "Content-Type": "application/json" },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(60_000),
+    signal: AbortSignal.timeout(opts.timeoutMs ?? 60_000),
   });
   if (!res.ok) throw await readError(res);
   const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
@@ -47,8 +47,8 @@ export async function chat(messages: ChatMessage[], opts: { jsonSchema?: { name:
 }
 
 /** Chat completion that must come back as JSON matching `schema`; returns the parsed object. */
-export async function chatJSON<T>(messages: ChatMessage[], name: string, schema: object): Promise<T> {
-  const text = await chat(messages, { jsonSchema: { name, schema } });
+export async function chatJSON<T>(messages: ChatMessage[], name: string, schema: object, timeoutMs?: number): Promise<T> {
+  const text = await chat(messages, { jsonSchema: { name, schema }, timeoutMs });
   // Some routes wrap JSON in prose or code fences despite response_format; take the outermost object.
   const start = text.indexOf("{");
   const end = text.lastIndexOf("}");

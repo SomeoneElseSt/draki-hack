@@ -2,14 +2,16 @@
 // long-context agent), and log any new symptom the message describes through the same path as
 // POST /symptoms.
 import { CHAT_HISTORY_MAX_CHARS } from "./config.ts";
-import { latestEnrichment, listAllSymptoms, listVitals } from "./db.ts";
+import { latestEnrichment, listAllSymptoms, listVisits, listVitals } from "./db.ts";
 import { logSymptom } from "./symptoms.ts";
 import { formatLocal, isValidTimeZone } from "./time.ts";
 import { chatJSON, type ChatMessage } from "./trustedrouter.ts";
-import type { Enrichment, Symptom, Vitals } from "./types.ts";
+import type { Enrichment, Symptom, VisitListItem, Vitals } from "./types.ts";
+import { visitsContext } from "./visits.ts";
 import { vitalsContext } from "./vitals.ts";
 
 const VITALS_CONTEXT_DAYS = 14;
+const VISITS_CONTEXT_COUNT = 5;
 
 const CHAT_SCHEMA = {
   type: "object",
@@ -63,6 +65,7 @@ export function historyContext(
   timeZone?: string,
   budget = CHAT_HISTORY_MAX_CHARS,
   vitals: Vitals[] = [],
+  visits: VisitListItem[] = [],
 ): string {
   const zone = isValidTimeZone(timeZone) ? timeZone : undefined;
   const parts: string[] = [];
@@ -86,6 +89,8 @@ export function historyContext(
   if (enrichmentBlock) parts.push(enrichmentBlock);
   const vitalsBlock = vitalsContext(vitals);
   if (vitalsBlock) parts.push(vitalsBlock);
+  const visitsBlock = visitsContext(visits, zone);
+  if (visitsBlock) parts.push(visitsBlock);
   return parts.join("\n");
 }
 
@@ -120,7 +125,7 @@ export type ChatTurn = { role: "user" | "assistant"; content: string };
 export async function runChat(turns: ChatTurn[], timeZone?: string): Promise<{ reply: string; logged: Symptom | null }> {
   const turnsChars = turns.reduce((n, t) => n + t.content.length, 0);
   const budget = Math.max(20_000, CHAT_HISTORY_MAX_CHARS - turnsChars);
-  const history = historyContext(listAllSymptoms(), latestEnrichment(), timeZone, budget, listVitals(VITALS_CONTEXT_DAYS));
+  const history = historyContext(listAllSymptoms(), latestEnrichment(), timeZone, budget, listVitals(VITALS_CONTEXT_DAYS), listVisits(VISITS_CONTEXT_COUNT));
   const messages: ChatMessage[] = [
     { role: "system", content: `${SYSTEM_PROMPT}\n\n${history}` },
     ...turns,

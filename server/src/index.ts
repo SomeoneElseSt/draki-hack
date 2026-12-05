@@ -17,12 +17,15 @@ import {
 } from "./config.ts";
 import {
   deleteSymptom,
+  deleteVisit,
   deleteVitals,
   getSymptom,
   getSymptomEnrichment,
+  getVisit,
   latestEnrichment,
   latestVitals,
   listSymptoms,
+  listVisits,
   listVitals,
   upsertVitals,
 } from "./db.ts";
@@ -31,6 +34,7 @@ import { logSymptom } from "./symptoms.ts";
 import { enrichSymptom } from "./symptomEnrich.ts";
 import { runChat } from "./chat.ts";
 import { transcribe, TrustedRouterError } from "./trustedrouter.ts";
+import { createVisit, declaredSizeTooLarge, readVisitUpload } from "./visits.ts";
 import { vitalsBodySchema, vitalsDaysSchema } from "./vitals.ts";
 
 const app = new Hono();
@@ -153,6 +157,35 @@ app.post("/transcribe", async (c) => {
   const logged = logAs && text ? await logSymptom({ text, source: logAs }) : null;
   return c.json({ text, logged });
 });
+
+// POST /visits: a whole doctor's appointment. Multipart form with `file` (16 kHz mono 16-bit PCM WAV,
+// up to 150 MB) and optional `at` (ISO 8601 time of the visit). Transcribes in ~3 minute chunks, then
+// summarises with the E2EE chat model; takes about a minute per 10 minutes of audio. Returns 201 with
+// { id, at, createdAt, durationSeconds, title, summary, transcript }. 400 bad input, 413 too large,
+// 502 model failure ({ error }).
+app.post("/visits", async (c) => {
+  if (declaredSizeTooLarge(c.req.header("content-length"))) return c.json({ error: "recording is over 150 MB" }, 413);
+  const form = await c.req.formData().catch(() => null);
+  if (!form) return c.json({ error: "body must be multipart/form-data with a `file` field" }, 400);
+  const upload = await readVisitUpload(form);
+  if (!upload.ok) return c.json({ error: upload.error }, upload.status);
+  const created = await createVisit(upload);
+  if (!created.ok) return c.json({ error: created.error }, created.status);
+  return c.json(created.visit, 201);
+});
+
+// GET /visits?limit=50: { visits: [{ id, at, createdAt, durationSeconds, title, summary }] }, newest first, no transcript.
+app.get("/visits", (c) => {
+  const limit = Math.min(500, Math.max(1, Number(c.req.query("limit")) || 50));
+  return c.json({ visits: listVisits(limit) });
+});
+
+app.get("/visits/:id", (c) => {
+  const visit = getVisit(c.req.param("id"));
+  return visit ? c.json(visit) : c.json({ error: "not found" }, 404);
+});
+
+app.delete("/visits/:id", (c) => (deleteVisit(c.req.param("id")) ? c.body(null, 204) : c.json({ error: "not found" }, 404)));
 
 // POST /enrich: search what people with similar symptoms reported (context.dev), summarize with the
 // E2EE model, cache it, and return it. Takes 10-40 s. Optional JSON body { timeZone } (IANA name)
