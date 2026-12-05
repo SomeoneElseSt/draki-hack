@@ -73,6 +73,7 @@ export function WeekStrip({ selected, onSelect, daysWithSymptoms }: Props) {
       ref={listRef}
       data={weeks}
       horizontal
+      style={styles.strip}
       pagingEnabled
       showsHorizontalScrollIndicator={false}
       keyExtractor={(week) => dayKey(week)}
@@ -87,6 +88,8 @@ export function WeekStrip({ selected, onSelect, daysWithSymptoms }: Props) {
 const CIRCLE_SIZE = 40;
 
 const styles = StyleSheet.create({
+  // A horizontal FlatList stretches to fill vertical space unless told not to.
+  strip: { flexGrow: 0 },
   week: { flexDirection: 'row', paddingHorizontal: 8 },
   day: { flex: 1, alignItems: 'center', gap: 6, paddingVertical: 4 },
   letter: { fontSize: 12, fontWeight: '600', color: colors.textMuted },
