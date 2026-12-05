@@ -72,7 +72,7 @@ export function historyContext(
       used += line.length + 1;
     }
     const omitted = symptoms.length - lines.length;
-    parts.push(`The user's logged symptoms, newest first (times in ${zone ?? "UTC"}):`);
+    parts.push(`The user's logged symptoms, newest first (times are the user's local time${zone ? "" : ", UTC"}):`);
     parts.push(lines.join("\n"));
     if (omitted > 0) parts.push(`(${omitted} older symptom${omitted === 1 ? "" : "s"} not shown: context limit.)`);
   }
@@ -87,7 +87,8 @@ likely condition, and never recommend medication or doses. You may point out pat
 suggest what to note down next time, and encourage seeing a clinician when something sounds severe,
 sudden, or persistent. If the user describes an emergency (e.g. chest pain with breathlessness, signs of
 stroke, thoughts of self-harm), tell them to contact emergency services right away.
-Keep replies short: two to four sentences.`;
+Keep replies short: two to four sentences. Never mention time zone names or clock formats: the times
+you are given are already the user's local time.`;
 
 export type ChatTurn = { role: "user" | "assistant"; content: string };
 
