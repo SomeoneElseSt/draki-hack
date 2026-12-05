@@ -24,12 +24,28 @@ export function weekDays(weekStart: Date): Date[] {
   return Array.from({ length: DAYS_PER_WEEK }, (_, index) => addDays(weekStart, index));
 }
 
-export function longDateLabel(date: Date): string {
-  const weekday = date.toLocaleDateString('en-US', { weekday: 'long' });
-  const rest = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-  return `${weekday} – ${rest}`;
-}
-
 export function timeLabel(iso: string): string {
   return new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+}
+
+export function startOfMonth(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), 1);
+}
+
+export function addMonths(date: Date, months: number): Date {
+  return new Date(date.getFullYear(), date.getMonth() + months, 1);
+}
+
+export function daysInMonth(month: Date): number {
+  return new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+}
+
+export function monthName(date: Date): string {
+  return date.toLocaleDateString('en-US', { month: 'long' });
+}
+
+export function isFutureDay(date: Date): boolean {
+  const today = new Date();
+  const endOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+  return date >= endOfToday;
 }

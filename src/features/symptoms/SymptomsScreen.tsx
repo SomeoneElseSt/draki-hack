@@ -1,9 +1,11 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { FlatList, LayoutAnimation, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Symptom, listSymptoms } from '../../lib/api';
-import { dayKey, longDateLabel } from '../../lib/dates';
+import { dayKey, monthName } from '../../lib/dates';
+import { MonthView } from './MonthView';
 import { colors } from '../../theme';
 import { SymptomPill } from './SymptomPill';
 import { WeekStrip } from './WeekStrip';
@@ -13,6 +15,7 @@ export function SymptomsScreen() {
   const [selected, setSelected] = useState(() => new Date());
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [mode, setMode] = useState<'month' | 'day'>('day');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -45,13 +48,34 @@ export function SymptomsScreen() {
   const daysWithSymptoms = useMemo(() => new Set(byDay.keys()), [byDay]);
   const daySymptoms = byDay.get(dayKey(selected)) ?? [];
 
+  function switchMode(next: 'month' | 'day') {
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    setMode(next);
+  }
+
+  function openDay(date: Date) {
+    setSelected(date);
+    switchMode('day');
+  }
+
+  if (mode === 'month') {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top']}>
+        <Text style={styles.title}>Symptoms</Text>
+        <MonthView selected={selected} onSelect={openDay} daysWithSymptoms={daysWithSymptoms} />
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
+      <Pressable style={styles.back} onPress={() => switchMode('month')} hitSlop={12}>
+        <Ionicons name="chevron-back" size={24} color={colors.accentStrong} />
+        <Text style={styles.backLabel}>{monthName(selected)}</Text>
+      </Pressable>
       <Text style={styles.title}>Symptoms</Text>
       <WeekStrip selected={selected} onSelect={setSelected} daysWithSymptoms={daysWithSymptoms} />
-      <View style={styles.dateBar}>
-        <Text style={styles.dateLabel}>{longDateLabel(selected)}</Text>
-      </View>
+      <View style={styles.divider} />
       <FlatList
         data={daySymptoms}
         keyExtractor={(symptom) => symptom.id}
@@ -70,16 +94,10 @@ export function SymptomsScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
-  title: { fontSize: 34, fontWeight: '800', color: colors.text, marginTop: 12, marginBottom: 12, paddingHorizontal: 20 },
-  dateBar: {
-    alignItems: 'center',
-    paddingVertical: 12,
-    marginTop: 8,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-  },
-  dateLabel: { fontSize: 16, fontWeight: '700', color: colors.text },
+  title: { fontSize: 34, fontWeight: '800', color: colors.text, marginTop: 4, marginBottom: 12, paddingHorizontal: 20 },
+  back: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingTop: 8, alignSelf: 'flex-start' },
+  backLabel: { fontSize: 17, color: colors.accentStrong, fontWeight: '500' },
+  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginTop: 8 },
   list: { padding: 16, paddingBottom: 120 },
   gap: { height: 10 },
   empty: { textAlign: 'center', color: colors.textMuted, fontSize: 15, marginTop: 40 },
