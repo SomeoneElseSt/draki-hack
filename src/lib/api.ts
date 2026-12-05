@@ -1,6 +1,8 @@
 // Client for the Heally API in server/. Shapes mirror server/README.md.
 
 // Phone reaches the dev Mac over LAN; set EXPO_PUBLIC_API_URL to override.
+// The server renders dates in the prompt in this zone.
+const TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://10.0.0.123:8787';
 
 export type SymptomSource = 'app' | 'voice' | 'watch' | 'chat';
@@ -69,7 +71,7 @@ export function sendChat(messages: ChatMessage[]): Promise<ApiResult<{ reply: st
   return request('/chat', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ messages }),
+    body: JSON.stringify({ messages, timeZone: TIME_ZONE }),
   });
 }
 
@@ -105,5 +107,9 @@ export function latestEnrichment(): Promise<ApiResult<Enrichment>> {
 }
 
 export function runEnrichment(): Promise<ApiResult<Enrichment>> {
-  return request<Enrichment>('/enrich', { method: 'POST' });
+  return request<Enrichment>('/enrich', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ timeZone: TIME_ZONE }),
+  });
 }
