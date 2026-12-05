@@ -26,7 +26,8 @@
       "expo-audio",
       "expo-sharing",
       "expo-image",
-      "expo-font"
+      "expo-font",
+      "expo-web-browser"
     ],
     "scheme": "heally"
   }
