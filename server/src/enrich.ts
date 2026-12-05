@@ -5,6 +5,7 @@
 // Only the generic queries leave for context.dev; the symptom log itself goes only to TrustedRouter.
 import { latestEnrichment, latestSymptomChange, listSymptoms, saveEnrichment } from "./db.ts";
 import { webSearch, type SearchHit } from "./contextdev.ts";
+import { formatLocal } from "./time.ts";
 import { chatJSON } from "./trustedrouter.ts";
 import type { Enrichment, Symptom } from "./types.ts";
 
@@ -224,14 +225,14 @@ type SummaryOut = {
 let inFlight: Promise<Enrichment> | null = null;
 
 /** Runs enrichment for the recent symptoms and caches the result. Concurrent calls share one run. */
-export function runEnrichment(): Promise<Enrichment> {
-  inFlight ??= doEnrichment().finally(() => {
+export function runEnrichment(timeZone?: string): Promise<Enrichment> {
+  inFlight ??= doEnrichment(timeZone).finally(() => {
     inFlight = null;
   });
   return inFlight;
 }
 
-async function doEnrichment(): Promise<Enrichment> {
+async function doEnrichment(timeZone?: string): Promise<Enrichment> {
   const symptoms = recentSymptoms();
   const updatedAt = new Date().toISOString();
   if (symptoms.length === 0) {
@@ -256,7 +257,7 @@ async function doEnrichment(): Promise<Enrichment> {
         { role: "system", content: SUMMARY_PROMPT },
         {
           role: "user",
-          content: `Symptoms:\n${symptoms.map((s) => `- ${describe(s)}`).join("\n")}\n\n<sources>\n${sourcesBlock(hits)}\n</sources>`,
+          content: `Symptoms:\n${symptoms.map((s) => `- ${formatLocal(s.at, timeZone)}: ${describe(s)}`).join("\n")}\n\n<sources>\n${sourcesBlock(hits)}\n</sources>`,
         },
       ],
       "community_reports",

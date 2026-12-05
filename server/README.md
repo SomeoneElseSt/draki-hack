@@ -67,9 +67,9 @@ A **Symptom** is:
 | `GET /symptoms?limit=50` | | `{ symptoms: Symptom[] }`, newest first |
 | `GET /symptoms/:id` | | Symptom |
 | `DELETE /symptoms/:id` | | `204` |
-| `POST /chat` | `{ messages: [{ role: "user"\|"assistant", content }] }`, ending with the user's message | `{ reply, logged: Symptom \| null }` |
-| `POST /transcribe` | multipart: `file` (WAV/MP3, at most 7 MiB), optional `log` = `voice`\|`watch` | `{ text, logged: Symptom \| null }` |
-| `POST /enrich` | none | Enrichment (takes 10-40 s; also cached) |
+| `POST /chat` | `{ messages: [{ role: "user"\|"assistant", content }], timeZone?: IANA }`, ending with the user's message | `{ reply, logged: Symptom \| null }` |
+| `POST /transcribe` | multipart: `file` (WAV/MP3/M4A, at most 7 MiB), optional `log` = `voice`\|`watch` | `{ text, logged: Symptom \| null }` |
+| `POST /enrich` | optional `{ timeZone?: IANA }` | Enrichment (takes 10-40 s; also cached) |
 | `GET /enrich/latest` | | the cached Enrichment, or `404` if it has never run |
 
 An **Enrichment** is what people with similar symptoms reported online, built from the last 14 days
@@ -104,3 +104,11 @@ Set `ENRICH_INTERVAL_MINUTES` to refresh in the background after new symptoms ar
 A symptom is always stored, even if the model call fails (then `structured` is null and
 `structureError` says why). `POST /chat` logs a symptom when the user's latest message describes
 one. The Watch Shortcut posts its recording to `/transcribe` with `log=watch`.
+
+`POST /chat` gives the model the user's **whole** symptom log (structured fields, timestamps and the
+latest enrichment), newest first. `trustedrouter/e2e` advertises a 1M-token context, but the pool
+contains smaller models too, so history beyond `CHAT_HISTORY_MAX_CHARS` (default 1M chars, about
+250k tokens) is trimmed newest-first with a note saying how many entries were left out.
+
+`timeZone` is an IANA name (`America/Los_Angeles`). When sent, every date shown to the model is
+rendered in the user's local time; without it, UTC is used.

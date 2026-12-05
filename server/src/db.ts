@@ -80,6 +80,12 @@ export function listSymptoms(limit = 50): Symptom[] {
   return rows.map(fromRow);
 }
 
+/** Every symptom, newest first: /chat gives the model the full history, not just the last N. */
+export function listAllSymptoms(): Symptom[] {
+  const rows = db.prepare("SELECT * FROM symptoms ORDER BY at DESC, created_at DESC").all() as Row[];
+  return rows.map(fromRow);
+}
+
 /** Keeps only the newest enrichment: the Home tab shows one overview at a time. */
 export function saveEnrichment(result: Enrichment): void {
   db.exec("DELETE FROM enrichments");

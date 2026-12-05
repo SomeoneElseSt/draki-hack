@@ -82,8 +82,10 @@ app.get("/symptoms/:id", (c) => {
 
 app.delete("/symptoms/:id", (c) => (deleteSymptom(c.req.param("id")) ? c.body(null, 204) : c.json({ error: "not found" }, 404)));
 
-// POST /chat. Body: { messages: [{ role: "user"|"assistant", content }] }, the conversation so far,
-// ending with the user's new message. Returns { reply, logged }; logged is the symptom it recorded, or null.
+// POST /chat. Body: { messages: [{ role: "user"|"assistant", content }], timeZone?: IANA name },
+// the conversation so far, ending with the user's new message. The model sees the user's whole
+// symptom log and the latest enrichment. Returns { reply, logged }; logged is the symptom it
+// recorded, or null.
 app.post("/chat", async (c) => {
   const body = await parseBody(
     c,
@@ -92,14 +94,15 @@ app.post("/chat", async (c) => {
         .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().min(1).max(8000) }))
         .min(1)
         .max(50),
+      timeZone: z.string().max(64).optional(),
     }),
   );
   if (body.messages.at(-1)!.role !== "user") throw new HTTPException(400, { message: "last message must be from the user" });
-  return c.json(await runChat(body.messages));
+  return c.json(await runChat(body.messages, body.timeZone));
 });
 
-// POST /transcribe: multipart form with `file` (WAV or MP3, at most 7 MiB). Optional form field
-// `log` = "voice" | "watch" also logs the transcript as a symptom from that source (the Watch
+// POST /transcribe: multipart form with `file` (WAV, MP3 or M4A/AAC, at most 7 MiB). Optional form
+// field `log` = "voice" | "watch" also logs the transcript as a symptom from that source (the Watch
 // Shortcut uses log=watch). Returns { text, logged }.
 app.post("/transcribe", async (c) => {
   const form = await c.req.formData().catch(() => {
@@ -118,8 +121,13 @@ app.post("/transcribe", async (c) => {
 });
 
 // POST /enrich: search what people with similar symptoms reported (context.dev), summarize with the
-// E2EE model, cache it, and return it. Takes 10-40 s. No body.
-app.post("/enrich", async (c) => c.json(await runEnrichment()));
+// E2EE model, cache it, and return it. Takes 10-40 s. Optional JSON body { timeZone } (IANA name)
+// so dates in the summary prompt are in the user's local time.
+app.post("/enrich", async (c) => {
+  const raw = await c.req.json().catch(() => null);
+  const body = z.object({ timeZone: z.string().max(64).optional() }).safeParse(raw ?? {});
+  return c.json(await runEnrichment(body.success ? body.data.timeZone : undefined));
+});
 
 // GET /enrich/latest: the cached result, instantly (404 if enrichment has never run).
 app.get("/enrich/latest", (c) => {

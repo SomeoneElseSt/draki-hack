@@ -27,3 +27,10 @@ export const ENRICH_INTERVAL_MINUTES = Number(process.env.ENRICH_INTERVAL_MINUTE
 
 /** TrustedRouter's limit for transcription uploads. */
 export const MAX_AUDIO_BYTES = 7 * 1024 * 1024;
+
+/**
+ * Max characters of symptom history sent with a chat request (roughly 4 chars per token).
+ * `trustedrouter/e2e` advertises a 1M-token context, but the pool has smaller models too, so the
+ * history is trimmed newest-first beyond this. 1M chars is about 250k tokens.
+ */
+export const CHAT_HISTORY_MAX_CHARS = Number(process.env.CHAT_HISTORY_MAX_CHARS || 1_000_000);

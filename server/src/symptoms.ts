@@ -9,17 +9,31 @@ const STRUCTURE_SCHEMA = {
   additionalProperties: false,
   required: ["symptom", "bodyArea", "duration", "severity", "summary"],
   properties: {
-    symptom: { type: "string", description: "Short name of the main symptom, lowercase, e.g. 'headache'." },
-    bodyArea: { type: ["string", "null"], description: "Body area if stated or obvious, else null." },
-    duration: { type: ["string", "null"], description: "How long it has lasted, as described, else null." },
-    severity: { type: ["integer", "null"], minimum: 1, maximum: 10, description: "1 mild to 10 worst, only if stated or clearly implied." },
-    summary: { type: "string", description: "One neutral sentence restating what the user reported." },
+    symptom: {
+      type: "string",
+      description: "Short noun phrase naming the symptom, including the body part when mentioned, e.g. 'lower back pain', 'sore throat', 'headache'. Lowercase, no verb forms.",
+    },
+    bodyArea: { type: ["string", "null"], description: "Body area if stated or obvious, e.g. 'lower back', 'throat'; else null." },
+    duration: { type: ["string", "null"], description: "Normalised short phrase, e.g. 'since this morning', '2 hours', '3 days'; else null." },
+    severity: { type: ["integer", "null"], minimum: 1, maximum: 10, description: "1 mild to 10 worst, from 'N out of 10', 'N/10', or words like mild/moderate/severe; null if not stated." },
+    summary: { type: "string", description: "One neutral sentence in plain language, not a copy of the raw text." },
   },
 };
 
 const STRUCTURE_PROMPT = `You turn a person's own description of a symptom into structured fields.
-Only restate what they said. Do not diagnose, name conditions, or give medical advice.
-Use null for anything not stated or clearly implied.`;
+Only restate what they said. Do not diagnose, name conditions, or give medical advice. Use null only
+for what is truly not stated or clearly implied.
+
+- symptom: a short noun phrase that reads well on its own as a card title, and includes the body part
+  when one is mentioned: "lower back pain", "sore throat", "headache". Never a bare verb or vague
+  word like "aching".
+- bodyArea: the body part or area, e.g. "lower back", "throat". Fill it whenever the symptom names one.
+- duration: normalise what they said to a short phrase: "since this morning", "2 hours", "3 days".
+  "Since I woke up" is "since this morning" when it is morning, else keep their wording.
+- severity: extract the 1-10 number whenever they give one: "4 out of 10", "4/10", "maybe 4" -> 4.
+  Words map roughly: mild -> 2-3, moderate -> 5, severe -> 8. Null only if they say nothing about it.
+- summary: one neutral sentence, e.g. "Lower back ache since waking, about 4/10, worse when bending."
+  Never echo the raw text verbatim.`;
 
 function clampSeverity(n: unknown): number | null {
   if (typeof n !== "number" || !Number.isFinite(n)) return null;
