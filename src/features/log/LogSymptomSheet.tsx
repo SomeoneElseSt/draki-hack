@@ -113,10 +113,11 @@ const SEND_SIZE = 48;
 const CHECK_SIZE = 84;
 
 const styles = StyleSheet.create({
-  sheet: { flex: 1, padding: 24, paddingTop: 32, backgroundColor: colors.background, gap: 12 },
+  sheet: { flex: 1, padding: 24, paddingTop: 32, paddingBottom: 28, backgroundColor: colors.background, gap: 12 },
   center: { alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 26, fontWeight: '800', color: colors.text },
-  input: { minHeight: 120, fontSize: 19, lineHeight: 26, color: colors.text, textAlignVertical: 'top', paddingVertical: 8 },
+  // Fills the sheet so the mic and send buttons sit at its bottom edge.
+  input: { flex: 1, minHeight: 120, fontSize: 19, lineHeight: 26, color: colors.text, textAlignVertical: 'top', paddingVertical: 8 },
   error: { color: '#C0392B', fontSize: 14 },
   actions: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   send: { width: SEND_SIZE, height: SEND_SIZE, borderRadius: SEND_SIZE / 2, backgroundColor: colors.text, alignItems: 'center', justifyContent: 'center' },
