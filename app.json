@@ -24,7 +24,8 @@
     "plugins": [
       "expo-router",
       "expo-audio",
-      "expo-sharing"
+      "expo-sharing",
+      "expo-image"
     ],
     "scheme": "heally"
   }

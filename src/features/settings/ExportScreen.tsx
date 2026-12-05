@@ -1,8 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { LayoutAnimation, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Health, Symptom, getHealth, listSymptoms } from '../../lib/api';
+import { Symptom, listSymptoms } from '../../lib/api';
 import { FormatKey, shareExport } from '../../lib/exportFormats';
 import { colors, radius } from '../../theme';
 import { ChoiceRow } from './ChoiceRow';
@@ -11,11 +10,10 @@ import {
 } from './exportTree';
 import { FormatCard } from './FormatCard';
 
-export function SettingsScreen() {
+export function ExportScreen() {
   const [answers, setAnswers] = useState<Answers>(DEFAULT_ANSWERS);
   const [showAlternatives, setShowAlternatives] = useState(false);
   const [symptoms, setSymptoms] = useState<Symptom[]>([]);
-  const [health, setHealth] = useState<Health | null>(null);
   const [busyFormat, setBusyFormat] = useState<FormatKey | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -25,7 +23,6 @@ export function SettingsScreen() {
         if (!result.ok) return setMessage(result.error);
         setSymptoms(result.data);
       });
-      getHealth().then((result) => setHealth(result.ok ? result.data : null));
     }, []),
   );
 
@@ -45,11 +42,7 @@ export function SettingsScreen() {
   const { primary, alternatives } = recommend(answers);
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScrollView contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="automatic">
-        <Text style={styles.title}>Settings</Text>
-
-        <Text style={styles.sectionTitle}>Export your data</Text>
+    <ScrollView contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="automatic">
         <Text style={styles.sectionHint}>
           Answer two questions and we'll pick the right format. Files are built on this phone from your {symptoms.length} logged symptom{symptoms.length === 1 ? '' : 's'}.
         </Text>
@@ -90,41 +83,17 @@ export function SettingsScreen() {
         )}
         {message ? <Text style={styles.message}>{message}</Text> : null}
 
-        <Text style={[styles.sectionTitle, styles.spaced]}>Privacy</Text>
-        <View style={styles.panel}>
-          <PrivacyRow label="Chat & logging model" value={health?.chatModel ?? '—'} />
-          <PrivacyRow label="Transcription model" value={health?.transcribeModel ?? '—'} />
-          <PrivacyRow label="Inference" value="End-to-end encrypted (TrustedRouter E2EE)" />
-          <PrivacyRow label="Server" value={health ? 'Connected' : 'Not reachable'} />
-        </View>
       </ScrollView>
-    </SafeAreaView>
-  );
-}
-
-function PrivacyRow({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.privacyRow}>
-      <Text style={styles.privacyLabel}>{label}</Text>
-      <Text style={styles.privacyValue}>{value}</Text>
-    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: 20, paddingBottom: 120 },
-  title: { fontSize: 34, fontWeight: '800', color: colors.text, marginTop: 12, marginBottom: 20 },
-  sectionTitle: { fontSize: 22, fontWeight: '800', color: colors.text },
-  spaced: { marginTop: 32 },
-  sectionHint: { fontSize: 14, lineHeight: 20, color: colors.textMuted, marginTop: 4, marginBottom: 14 },
+  sectionHint: { fontSize: 15, lineHeight: 21, color: colors.textMuted, marginTop: 8, marginBottom: 6 },
   panel: { backgroundColor: colors.background, borderRadius: radius.card, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, padding: 16, gap: 18, marginTop: 10 },
   label: { fontSize: 13, fontWeight: '700', color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: 22, marginBottom: 10 },
   cards: { gap: 12 },
   toggle: { alignSelf: 'center', paddingVertical: 14 },
   toggleText: { fontSize: 15, fontWeight: '600', color: colors.accentStrong },
   message: { fontSize: 14, color: colors.textMuted, textAlign: 'center', marginTop: 8 },
-  privacyRow: { gap: 2 },
-  privacyLabel: { fontSize: 13, color: colors.textMuted },
-  privacyValue: { fontSize: 15, fontWeight: '600', color: colors.text },
 });
