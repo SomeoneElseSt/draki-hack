@@ -2,21 +2,27 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useRef, useState } from 'react';
 import { Image } from 'expo-image';
-import { FlatList, KeyboardAvoidingView, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MicButton } from '../../components/MicButton';
 import { ChatMessage, Symptom, sendChat, symptomTitle } from '../../lib/api';
 import { useDictation } from '../../lib/useDictation';
-import { colors, radius } from '../../theme';
+import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
+import { useKeyboardHeight } from '../../lib/useKeyboardHeight';
+import { colors, radius, TAB_BAR_CLEARANCE } from '../../theme';
 import { TypingDots } from './TypingDots';
 
-// Measured on device: offset of insets.bottom + 64 left a ~64pt gap above the tab bar, 10 hid it beneath.
-const COMPOSER_CLEARANCE = 14;
+// Space between the composer and the top of the keyboard.
+const KEYBOARD_GAP = 8;
+const GLASS = isLiquidGlassAvailable();
 
 type Turn = ChatMessage & { id: string; logged?: Symptom | null; failed?: boolean };
 
 export function ChatScreen() {
   const insets = useSafeAreaInsets();
+  const keyboardHeight = useKeyboardHeight();
+  // KeyboardAvoidingView double-counted the tab bar clearance; place the composer explicitly instead.
+  const composerBottom = keyboardHeight > 0 ? keyboardHeight + KEYBOARD_GAP : insets.bottom + TAB_BAR_CLEARANCE;
   const listRef = useRef<FlatList<Turn>>(null);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState('');
@@ -46,7 +52,7 @@ export function ChatScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <Text style={styles.title}>Chat</Text>
-      <KeyboardAvoidingView style={styles.flex} behavior="padding" keyboardVerticalOffset={0}>
+      <View style={styles.flex}>
         <FlatList
           ref={listRef}
           data={turns}
@@ -69,7 +75,7 @@ export function ChatScreen() {
           }
           ListFooterComponent={thinking ? <TypingDots /> : undefined}
         />
-        <View style={[styles.composer, { marginBottom: insets.bottom + COMPOSER_CLEARANCE }]}>
+        <GlassView glassEffectStyle="regular" isInteractive style={[styles.composer, !GLASS && styles.composerFallback, { marginBottom: composerBottom }]}>
           <MicButton state={dictation.state} onPress={dictation.toggle} />
           <TextInput
             style={styles.input}
@@ -82,9 +88,9 @@ export function ChatScreen() {
           <Pressable accessibilityLabel="Send" disabled={!canSend} onPress={() => send()} style={[styles.send, !canSend && styles.sendDisabled]}>
             <Ionicons name="arrow-up" size={20} color={colors.background} />
           </Pressable>
-        </View>
+        </GlassView>
         {dictation.error ? <Text style={styles.error}>{dictation.error}</Text> : null}
-      </KeyboardAvoidingView>
+      </View>
     </SafeAreaView>
   );
 }
@@ -139,8 +145,9 @@ const styles = StyleSheet.create({
   loggedText: { fontSize: 13, fontWeight: '600', color: colors.text },
   composer: {
     flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginHorizontal: 12, padding: 6,
-    borderRadius: 30, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border,
+    borderRadius: 30, overflow: 'hidden',
   },
+  composerFallback: { backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
   // 14 + 20 + 14 = 48, the mic button's height, so one line of text centres on it.
   input: { flex: 1, fontSize: 16, lineHeight: 20, color: colors.text, maxHeight: 120, paddingTop: 14, paddingBottom: 14 },
   send: { width: SEND_SIZE, height: SEND_SIZE, borderRadius: SEND_SIZE / 2, backgroundColor: colors.text, alignItems: 'center', justifyContent: 'center', margin: 6 },

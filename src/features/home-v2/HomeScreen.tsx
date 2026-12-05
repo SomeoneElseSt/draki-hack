@@ -2,10 +2,7 @@ import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LogSymptomButton } from '../../components/LogSymptomButton';
-import { colors } from '../../theme';
-
-// Measured on device: 22 sits the button ~10pt above the floating tab bar.
-const TAB_BAR_CLEARANCE = 22;
+import { colors, TAB_BAR_CLEARANCE } from '../../theme';
 
 export function HomeScreen() {
   const insets = useSafeAreaInsets();
