@@ -4,16 +4,9 @@ import { timeLabel } from '../../lib/dates';
 import { colors, radius } from '../../theme';
 import { BodyMap } from './BodyMap';
 
-const SOURCE_LABELS: Record<Symptom['source'], string> = {
-  app: 'Logged',
-  voice: 'Voice',
-  watch: 'Watch',
-  chat: 'Chat',
-};
-
 export function SymptomPill({ symptom }: { symptom: Symptom }) {
   const bodyText = [symptom.structured?.bodyArea, symptom.structured?.symptom, symptom.text].filter(Boolean).join(' ');
-  const details = [symptom.structured?.bodyArea, symptom.structured?.duration].filter(Boolean).join(' · ');
+  const details = symptom.structured?.bodyArea;
 
   return (
     <View style={styles.pill}>
@@ -26,7 +19,6 @@ export function SymptomPill({ symptom }: { symptom: Symptom }) {
       </View>
       <View style={styles.meta}>
         <Text style={styles.time}>{timeLabel(symptom.at)}</Text>
-        <Text style={styles.source}>{SOURCE_LABELS[symptom.source]}</Text>
       </View>
     </View>
   );
@@ -61,5 +53,4 @@ const styles = StyleSheet.create({
   details: { fontSize: 13, color: colors.textMuted },
   meta: { alignItems: 'flex-end', gap: 2 },
   time: { fontSize: 13, fontWeight: '600', color: colors.text, fontVariant: ['tabular-nums'] },
-  source: { fontSize: 11, fontWeight: '600', color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 0.5 },
 });
