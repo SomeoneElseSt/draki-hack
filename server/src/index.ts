@@ -15,9 +15,10 @@ import {
   PORT,
   TRUSTED_ROUTER_API_KEY,
 } from "./config.ts";
-import { deleteSymptom, getSymptom, latestEnrichment, listSymptoms } from "./db.ts";
+import { deleteSymptom, getSymptom, getSymptomEnrichment, latestEnrichment, listSymptoms } from "./db.ts";
 import { runEnrichment, startEnrichTimer } from "./enrich.ts";
 import { logSymptom } from "./symptoms.ts";
+import { enrichSymptom } from "./symptomEnrich.ts";
 import { runChat } from "./chat.ts";
 import { transcribe, TrustedRouterError } from "./trustedrouter.ts";
 
@@ -81,6 +82,28 @@ app.get("/symptoms/:id", (c) => {
 });
 
 app.delete("/symptoms/:id", (c) => (deleteSymptom(c.req.param("id")) ? c.body(null, 204) : c.json({ error: "not found" }, 404)));
+
+// POST /symptoms/:id/enrich: community search for one symptom (see symptomEnrich.ts), cached per
+// symptom. Body: { timeZone? }. Returns { summary, sources, queries, updatedAt }; takes 10-40 s.
+app.post("/symptoms/:id/enrich", async (c) => {
+  const symptom = getSymptom(c.req.param("id"));
+  if (!symptom) return c.json({ error: "not found" }, 404);
+  if (!CONTEXT_DEV_API_KEY) return c.json({ error: "CONTEXT_DEV_API_KEY is not set on the server" }, 503);
+  const raw = await c.req.json().catch(() => null);
+  const body = z.object({ timeZone: z.string().max(64).optional() }).safeParse(raw ?? {});
+  const result = await enrichSymptom(symptom, body.success ? body.data.timeZone : undefined).catch((err: unknown) => err);
+  if (result instanceof Error) {
+    console.error("symptom enrichment failed:", result.message);
+    return c.json({ error: `enrichment failed: ${result.message}` }, 502);
+  }
+  return c.json(result);
+});
+
+// GET /symptoms/:id/enrich: the cached result (404 if it never ran).
+app.get("/symptoms/:id/enrich", (c) => {
+  const cached = getSymptomEnrichment(c.req.param("id"));
+  return cached ? c.json(cached) : c.json({ error: "no enrichment yet" }, 404);
+});
 
 // POST /chat. Body: { messages: [{ role: "user"|"assistant", content }], timeZone?: IANA name },
 // the conversation so far, ending with the user's new message. The model sees the user's whole

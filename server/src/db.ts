@@ -5,7 +5,7 @@ import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { randomUUID } from "node:crypto";
 import { DB_PATH } from "./config.ts";
-import type { Enrichment, StructuredSymptom, Symptom, SymptomSource } from "./types.ts";
+import type { Enrichment, StructuredSymptom, Symptom, SymptomEnrichment, SymptomSource } from "./types.ts";
 
 if (DB_PATH !== ":memory:") mkdirSync(dirname(DB_PATH), { recursive: true });
 const db = new DatabaseSync(DB_PATH);
@@ -24,6 +24,10 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS symptoms_at ON symptoms (at DESC);
   CREATE TABLE IF NOT EXISTS enrichments (
     created_at TEXT NOT NULL,
+    result TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS symptom_enrichments (
+    symptom_id TEXT PRIMARY KEY,
     result TEXT NOT NULL
   );
 `);
@@ -103,6 +107,17 @@ export function latestSymptomChange(): string | null {
   return row.t;
 }
 
+/** One cached community search per symptom; running it again replaces the old result. */
+export function saveSymptomEnrichment(symptomId: string, result: SymptomEnrichment): void {
+  db.prepare("INSERT OR REPLACE INTO symptom_enrichments (symptom_id, result) VALUES (?, ?)").run(symptomId, JSON.stringify(result));
+}
+
+export function getSymptomEnrichment(symptomId: string): SymptomEnrichment | undefined {
+  const row = db.prepare("SELECT result FROM symptom_enrichments WHERE symptom_id = ?").get(symptomId) as { result: string } | undefined;
+  return row && (JSON.parse(row.result) as SymptomEnrichment);
+}
+
 export function deleteSymptom(id: string): boolean {
+  db.prepare("DELETE FROM symptom_enrichments WHERE symptom_id = ?").run(id);
   return Number(db.prepare("DELETE FROM symptoms WHERE id = ?").run(id).changes) > 0;
 }

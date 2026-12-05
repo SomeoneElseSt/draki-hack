@@ -19,7 +19,7 @@ const MAX_COMMUNITY_SOURCES = 12;
 const MAX_CLINICAL_SOURCES = 3;
 
 /** Where people describe their own experience. Searched first: that's the point of the feature. */
-const COMMUNITY_DOMAINS = [
+export const COMMUNITY_DOMAINS = [
   "reddit.com",
   "quora.com",
   "connect.mayoclinic.org",
@@ -96,7 +96,7 @@ function recentSymptoms(): Symptom[] {
   return listSymptoms(MAX_SYMPTOMS).filter((s) => Date.parse(s.at) >= cutoff);
 }
 
-function describe(s: Symptom): string {
+export function describe(s: Symptom): string {
   const st = s.structured;
   if (!st) return s.text;
   return [st.symptom, st.bodyArea, st.duration, st.severity != null ? `severity ${st.severity}/10` : null, st.summary]
@@ -105,7 +105,7 @@ function describe(s: Symptom): string {
 }
 
 /** Last line of defense for "no personal details": drop anything that looks like an email, phone, URL or date. */
-function scrubQuery(q: string): string {
+export function scrubQuery(q: string): string {
   return q
     .replace(/\S+@\S+/g, "")
     .replace(/https?:\/\/\S+/g, "")
@@ -116,7 +116,7 @@ function scrubQuery(q: string): string {
     .slice(0, 200);
 }
 
-function siteOf(url: string): string {
+export function siteOf(url: string): string {
   try {
     return new URL(url).hostname.replace(/^www\./, "");
   } catch {

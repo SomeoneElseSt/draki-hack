@@ -45,6 +45,15 @@ export type Enrichment = {
   updatedAt: string;
 };
 
+/** Community search for one symptom. `summary` cites `sources` inline as [1], [2] (1-based). Never a diagnosis. */
+export type SymptomEnrichment = {
+  summary: string;
+  sources: { title: string; url: string; site: string }[];
+  /** The generic queries sent to context.dev (no personal details). */
+  queries: string[];
+  updatedAt: string;
+};
+
 export type Symptom = {
   id: string;
   text: string;

@@ -19,8 +19,8 @@ function passagesOf(h: RawResult["highlights"]): string[] {
     .filter(Boolean);
 }
 
-// Keyless search allows about 2 requests at a time (more get 429), so limit concurrency and retry 429s.
-const MAX_CONCURRENT = CONTEXT_DEV_API_KEY ? 6 : 2;
+// The organization limit (keyless or keyed) is 2 requests at a time (more get 429), so limit concurrency and retry 429s.
+const MAX_CONCURRENT = 2;
 let active = 0;
 const waiting: (() => void)[] = [];
 async function limited<T>(fn: () => Promise<T>): Promise<T> {
