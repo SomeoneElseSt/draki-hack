@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { DAYS_PER_WEEK, addMonths, dayKey, daysInMonth, isFutureDay, monthName, startOfMonth } from '../../lib/dates';
 import { colors, fonts } from '../../theme';
@@ -11,16 +12,30 @@ const CIRCLE_SIZE = 36;
 const DOT_SIZE = 5;
 const CELL_GAP = 3;
 const CELL_PADDING = 4;
-const ROW_HEIGHT = CELL_PADDING * 2 + CIRCLE_SIZE + CELL_GAP + DOT_SIZE;
+const CELL_CHROME = CELL_PADDING * 2 + CELL_GAP + DOT_SIZE;
+const MAX_ROW_HEIGHT = CELL_CHROME + CIRCLE_SIZE;
+const MIN_ROW_HEIGHT = CELL_CHROME + 26;
+// Height of the floating native tab bar above the bottom inset.
+const TAB_BAR_HEIGHT = 64;
 const TITLE_LINE = 28;
 const TITLE_GAP = 10;
 const MONTH_PADDING_TOP = 20;
 const MONTH_PADDING_BOTTOM = 4;
 
 // Fixed heights let the list jump straight to the current month without measuring every month first.
-function monthHeight(month: Date): number {
-  const rows = Math.ceil((month.getDay() + daysInMonth(month)) / DAYS_PER_WEEK);
-  return MONTH_PADDING_TOP + TITLE_LINE + TITLE_GAP + rows * ROW_HEIGHT + MONTH_PADDING_BOTTOM;
+function circleSize(rowHeight: number) {
+  const size = rowHeight - CELL_CHROME;
+  return { width: size, height: size, borderRadius: size / 2 };
+}
+
+function monthRows(month: Date): number {
+  return Math.ceil((month.getDay() + daysInMonth(month)) / DAYS_PER_WEEK);
+}
+
+const MONTH_CHROME = MONTH_PADDING_TOP + TITLE_LINE + TITLE_GAP + MONTH_PADDING_BOTTOM;
+
+function monthHeight(month: Date, rowHeight: number): number {
+  return MONTH_CHROME + monthRows(month) * rowHeight;
 }
 
 // Pixel widths keep exactly seven columns regardless of the list's content box.
@@ -44,8 +59,9 @@ function monthCells(month: Date): (Date | null)[] {
   return [...blanks, ...days];
 }
 
-function MonthGrid({ month, selectedKey, onSelect, daysWithSymptoms, cellWidth }: {
+function MonthGrid({ month, selectedKey, onSelect, daysWithSymptoms, cellWidth, rowHeight }: {
   cellWidth: number;
+  rowHeight: number;
   month: Date;
   selectedKey: string;
   onSelect: (date: Date) => void;
@@ -56,11 +72,11 @@ function MonthGrid({ month, selectedKey, onSelect, daysWithSymptoms, cellWidth }
   const title = month.getMonth() === 0 || isCurrentMonth ? `${monthName(month)} ${month.getFullYear()}` : monthName(month);
 
   return (
-    <View style={[styles.month, { height: monthHeight(month) }]}>
+    <View style={[styles.month, { height: monthHeight(month, rowHeight) }]}>
       <Text style={[styles.monthTitle, isCurrentMonth && styles.monthTitleCurrent]}>{title}</Text>
       <View style={styles.grid}>
         {monthCells(month).map((day, index) => {
-          if (!day) return <View key={`blank-${index}`} style={[styles.cell, { width: cellWidth }]} />;
+          if (!day) return <View key={`blank-${index}`} style={[styles.cell, { width: cellWidth, height: rowHeight }]} />;
           const key = dayKey(day);
           const isSelected = key === selectedKey;
           const isToday = key === todayKey;
@@ -69,13 +85,13 @@ function MonthGrid({ month, selectedKey, onSelect, daysWithSymptoms, cellWidth }
             <Pressable
               key={key}
               disabled={isFuture}
-              style={[styles.cell, { width: cellWidth }]}
+              style={[styles.cell, { width: cellWidth, height: rowHeight }]}
               onPress={() => {
                 Haptics.selectionAsync();
                 onSelect(day);
               }}
             >
-              <View style={[styles.circle, isToday && styles.circleToday, isSelected && !isToday && styles.circleSelected]}>
+              <View style={[styles.circle, circleSize(rowHeight), isToday && styles.circleToday, isSelected && !isToday && styles.circleSelected]}>
                 <Text style={[styles.number, isToday && styles.numberToday, isFuture && styles.numberFuture]}>
                   {day.getDate()}
                 </Text>
@@ -98,21 +114,31 @@ export function MonthView({ selected, onSelect, daysWithSymptoms }: Props) {
     const current = startOfMonth(new Date());
     return Array.from({ length: MONTHS_OF_HISTORY }, (_, index) => addMonths(current, index - MONTHS_OF_HISTORY + 1));
   }, []);
+  const currentMonth = months[months.length - 1];
+  const previousMonth = months[months.length - 2];
+  const insets = useSafeAreaInsets();
+  const bottomClearance = insets.bottom + TAB_BAR_HEIGHT;
+  // Opens on last month and this month, sized so both fit whole above the tab bar.
+  const rowHeight = useMemo(() => {
+    if (listHeight === 0) return MAX_ROW_HEIGHT;
+    const rows = monthRows(previousMonth) + monthRows(currentMonth);
+    const fitted = (listHeight - bottomClearance - MONTH_CHROME * 2) / rows;
+    return Math.min(MAX_ROW_HEIGHT, Math.max(MIN_ROW_HEIGHT, fitted));
+  }, [listHeight, bottomClearance, previousMonth, currentMonth]);
   const offsets = useMemo(() => {
     let offset = 0;
     return months.map((month) => {
       const start = offset;
-      offset += monthHeight(month);
+      offset += monthHeight(month, rowHeight);
       return start;
     });
-  }, [months]);
-  const currentMonth = months[months.length - 1];
+  }, [months, rowHeight]);
   const listRef = useRef<FlatList<Date>>(null);
 
   // The footer that lets the current month reach the top only exists once the list knows its height.
   useEffect(() => {
     if (listHeight === 0) return;
-    listRef.current?.scrollToOffset({ offset: offsets[offsets.length - 1], animated: false });
+    listRef.current?.scrollToOffset({ offset: offsets[offsets.length - 2], animated: false });
   }, [listHeight, offsets]);
 
   return (
@@ -127,9 +153,9 @@ export function MonthView({ selected, onSelect, daysWithSymptoms }: Props) {
         data={months}
         // Opens with the current month's title at the top, like Calendar, rather than a half-cut previous month.
         initialScrollIndex={months.length - 1}
-        getItemLayout={(_, index) => ({ length: monthHeight(months[index]), offset: offsets[index], index })}
+        getItemLayout={(_, index) => ({ length: monthHeight(months[index], rowHeight), offset: offsets[index], index })}
         onLayout={(event) => setListHeight((current) => current || event.nativeEvent.layout.height)}
-        ListFooterComponent={<View style={{ height: Math.max(0, listHeight - monthHeight(currentMonth)) }} />}
+        ListFooterComponent={<View style={{ height: bottomClearance }} />}
         keyExtractor={(month) => dayKey(month)}
         renderItem={({ item }) => (
           <MonthGrid
@@ -138,6 +164,7 @@ export function MonthView({ selected, onSelect, daysWithSymptoms }: Props) {
             onSelect={onSelect}
             daysWithSymptoms={daysWithSymptoms}
             cellWidth={cellWidth}
+            rowHeight={rowHeight}
           />
         )}
         contentContainerStyle={styles.list}
@@ -163,7 +190,7 @@ const styles = StyleSheet.create({
   monthTitle: { fontSize: 26, lineHeight: TITLE_LINE, fontFamily: fonts.display, color: colors.text, marginBottom: TITLE_GAP, marginLeft: 12 },
   monthTitleCurrent: { color: colors.accentStrong },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
-  cell: { alignItems: 'center', height: ROW_HEIGHT, paddingVertical: CELL_PADDING, gap: CELL_GAP },
+  cell: { alignItems: 'center', paddingVertical: CELL_PADDING, gap: CELL_GAP },
   circle: { width: CIRCLE_SIZE, height: CIRCLE_SIZE, borderRadius: CIRCLE_SIZE / 2, alignItems: 'center', justifyContent: 'center' },
   circleToday: { backgroundColor: colors.accent },
   circleSelected: { backgroundColor: colors.accentSoft },
