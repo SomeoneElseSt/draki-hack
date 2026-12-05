@@ -79,3 +79,31 @@ export function transcribe(fileUri: string): Promise<ApiResult<{ text: string }>
   form.append('file', { uri: fileUri, name: 'voice.m4a', type: 'audio/m4a' } as unknown as Blob);
   return request('/transcribe', { method: 'POST', body: form });
 }
+
+export type EnrichmentSource = { title: string; url: string; site: string; kind: 'community' | 'clinical' };
+
+export type Possibility = {
+  label: string;
+  why: string;
+  whatHelped: string[];
+  whatMadeWorse: string[];
+  whenToSeeADoctor: string | null;
+  sources: EnrichmentSource[];
+};
+
+export type Enrichment = {
+  overview: string;
+  possibilities: Possibility[];
+  queries: string[];
+  basedOn: string[];
+  disclaimer: string;
+  updatedAt: string;
+};
+
+export function latestEnrichment(): Promise<ApiResult<Enrichment>> {
+  return request<Enrichment>('/enrich/latest');
+}
+
+export function runEnrichment(): Promise<ApiResult<Enrichment>> {
+  return request<Enrichment>('/enrich', { method: 'POST' });
+}
