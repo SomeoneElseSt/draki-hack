@@ -5,7 +5,7 @@ import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { randomUUID } from "node:crypto";
 import { DB_PATH } from "./config.ts";
-import type { Enrichment, StructuredSymptom, Symptom, SymptomEnrichment, SymptomSource } from "./types.ts";
+import type { Enrichment, StructuredSymptom, Symptom, SymptomEnrichment, SymptomSource, Vitals, VitalsInput, VitalsSource } from "./types.ts";
 
 if (DB_PATH !== ":memory:") mkdirSync(dirname(DB_PATH), { recursive: true });
 const db = new DatabaseSync(DB_PATH);
@@ -29,6 +29,14 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS symptom_enrichments (
     symptom_id TEXT PRIMARY KEY,
     result TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS vitals (
+    date TEXT PRIMARY KEY,
+    steps REAL,
+    resting_heart_rate REAL,
+    sleep_seconds REAL,
+    source TEXT NOT NULL,
+    updated_at TEXT NOT NULL
   );
 `);
 
@@ -120,4 +128,56 @@ export function getSymptomEnrichment(symptomId: string): SymptomEnrichment | und
 export function deleteSymptom(id: string): boolean {
   db.prepare("DELETE FROM symptom_enrichments WHERE symptom_id = ?").run(id);
   return Number(db.prepare("DELETE FROM symptoms WHERE id = ?").run(id).changes) > 0;
+}
+
+type VitalsRow = {
+  date: string;
+  steps: number | null;
+  resting_heart_rate: number | null;
+  sleep_seconds: number | null;
+  source: string;
+  updated_at: string;
+};
+
+function vitalsFromRow(r: VitalsRow): Vitals {
+  return {
+    date: r.date,
+    steps: r.steps,
+    restingHeartRate: r.resting_heart_rate,
+    sleepSeconds: r.sleep_seconds,
+    source: r.source as VitalsSource,
+    updatedAt: r.updated_at,
+  };
+}
+
+/** One row per day: posting a date again replaces that day's row. */
+export function upsertVitals(input: VitalsInput): Vitals {
+  db.prepare(
+    "INSERT OR REPLACE INTO vitals (date, steps, resting_heart_rate, sleep_seconds, source, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+  ).run(input.date, input.steps, input.restingHeartRate, input.sleepSeconds, input.source, new Date().toISOString());
+  return getVitals(input.date)!;
+}
+
+export function getVitals(date: string): Vitals | undefined {
+  const row = db.prepare("SELECT * FROM vitals WHERE date = ?").get(date) as VitalsRow | undefined;
+  return row && vitalsFromRow(row);
+}
+
+/** Rows from the last `days` calendar days (UTC), newest first. */
+export function listVitals(days: number): Vitals[] {
+  const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const rows = db.prepare("SELECT * FROM vitals WHERE date >= ? ORDER BY date DESC").all(cutoff) as VitalsRow[];
+  return rows.map(vitalsFromRow);
+}
+
+/** The newest day, plus when anything was last synced (a back-filled older day can sync later). */
+export function latestVitals(): { vitals: Vitals; lastSyncedAt: string } | undefined {
+  const row = db.prepare("SELECT * FROM vitals ORDER BY date DESC LIMIT 1").get() as VitalsRow | undefined;
+  if (!row) return undefined;
+  const synced = db.prepare("SELECT MAX(updated_at) AS t FROM vitals").get() as { t: string };
+  return { vitals: vitalsFromRow(row), lastSyncedAt: synced.t };
+}
+
+export function deleteVitals(date: string): boolean {
+  return Number(db.prepare("DELETE FROM vitals WHERE date = ?").run(date).changes) > 0;
 }

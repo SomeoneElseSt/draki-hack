@@ -68,3 +68,19 @@ export type Symptom = {
   structured: StructuredSymptom | null;
   structureError: string | null;
 };
+
+export type VitalsSource = "shortcut";
+
+/** One row per calendar day, from the daily Apple Health Shortcut. Null means Health had no value. */
+export type Vitals = {
+  /** YYYY-MM-DD, the day the numbers describe. Unique: a re-post replaces the row. */
+  date: string;
+  steps: number | null;
+  restingHeartRate: number | null;
+  sleepSeconds: number | null;
+  source: VitalsSource;
+  /** ISO 8601: when the server last stored this row. */
+  updatedAt: string;
+};
+
+export type VitalsInput = Omit<Vitals, "updatedAt">;

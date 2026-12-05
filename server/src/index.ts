@@ -15,12 +15,23 @@ import {
   PORT,
   TRUSTED_ROUTER_API_KEY,
 } from "./config.ts";
-import { deleteSymptom, getSymptom, getSymptomEnrichment, latestEnrichment, listSymptoms } from "./db.ts";
+import {
+  deleteSymptom,
+  deleteVitals,
+  getSymptom,
+  getSymptomEnrichment,
+  latestEnrichment,
+  latestVitals,
+  listSymptoms,
+  listVitals,
+  upsertVitals,
+} from "./db.ts";
 import { runEnrichment, startEnrichTimer } from "./enrich.ts";
 import { logSymptom } from "./symptoms.ts";
 import { enrichSymptom } from "./symptomEnrich.ts";
 import { runChat } from "./chat.ts";
 import { transcribe, TrustedRouterError } from "./trustedrouter.ts";
+import { vitalsBodySchema, vitalsDaysSchema } from "./vitals.ts";
 
 const app = new Hono();
 
@@ -157,6 +168,22 @@ app.get("/enrich/latest", (c) => {
   const latest = latestEnrichment();
   return latest ? c.json(latest) : c.json({ error: "no enrichment yet" }, 404);
 });
+
+// POST /vitals: the daily Apple Health Shortcut. Body: { date: "YYYY-MM-DD", steps, restingHeartRate,
+// sleepSeconds (numbers, numeric strings or null), source?: "shortcut" }. One row per date: a re-post
+// replaces it. Returns the stored row with updatedAt.
+app.post("/vitals", async (c) => c.json(upsertVitals(await parseBody(c, vitalsBodySchema))));
+
+// GET /vitals?days=30: newest first.
+app.get("/vitals", (c) => c.json({ vitals: listVitals(vitalsDaysSchema.parse(c.req.query("days") ?? 30)) }));
+
+// GET /vitals/latest: the newest day plus lastSyncedAt (404 if nothing has synced).
+app.get("/vitals/latest", (c) => {
+  const latest = latestVitals();
+  return latest ? c.json({ ...latest.vitals, lastSyncedAt: latest.lastSyncedAt }) : c.json({ error: "no vitals yet" }, 404);
+});
+
+app.delete("/vitals/:date", (c) => (deleteVitals(c.req.param("date")) ? c.body(null, 204) : c.json({ error: "not found" }, 404)));
 
 app.notFound((c) => c.json({ error: "not found" }, 404));
 
