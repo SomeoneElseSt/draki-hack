@@ -30,16 +30,15 @@ export function regionFor(text: string): Region | null {
   return match ? match[0] : null;
 }
 
-type Props = { text: string; size: number };
+type Props = { text?: string; texts?: string[]; size: number };
 
-// Front-facing figure; the region the symptom names is filled in the strong accent.
-export function BodyMap({ text, size }: Props) {
-  const region = regionFor(text);
-  const side = sideFor(text);
+// Front-facing figure; every region the symptoms name is filled in the strong accent.
+export function BodyMap({ text = '', texts, size }: Props) {
+  const marks = (texts ?? [text]).map((entry) => ({ region: regionFor(entry), side: sideFor(entry) }));
   // The figure faces the viewer, so the person's left limb is drawn on the viewer's right.
   const fill = (part: Region, limbSide: Side = null) => {
-    const sideMatches = !side || !limbSide || side === limbSide;
-    return part === region && sideMatches ? colors.accentStrong : 'rgba(255,255,255,0.85)';
+    const marked = marks.some(({ region, side }) => region === part && (!side || !limbSide || side === limbSide));
+    return marked ? colors.accentStrong : 'rgba(255,255,255,0.85)';
   };
 
   return (

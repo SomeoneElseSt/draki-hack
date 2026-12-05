@@ -1,5 +1,5 @@
-import { useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FlatList, LayoutAnimation, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { GlassIconButton } from '../../components/GlassIconButton';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -18,6 +18,14 @@ export function SymptomsScreen() {
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<'month' | 'day'>('day');
+  // Home links here with ?day=YYYY-MM-DD to open that day.
+  const { day } = useLocalSearchParams<{ day?: string }>();
+
+  useEffect(() => {
+    if (!day) return;
+    setSelected(new Date(`${day}T12:00:00`));
+    setMode('day');
+  }, [day]);
 
   const load = useCallback(async () => {
     const result = await listSymptoms();
