@@ -27,64 +27,66 @@ export function CommunityCard({ symptomId }: { symptomId: string }) {
   }
 
   return (
-    <View style={styles.card}>
+    <View style={styles.section}>
       <Text style={styles.title}>What do people say about this symptom?</Text>
-      <Text style={styles.subtitle}>Posts from people with similar symptoms, summarized.</Text>
-
-      {state.kind === 'searching' ? (
-        <View style={styles.searching}>
-          <Heartbeat />
-          <Text style={styles.searchingText}>Searching</Text>
-        </View>
-      ) : null}
+      <View style={styles.group}>
+        {state.kind === 'done' ? (
+          <CitedText text={state.result.summary} sources={state.result.sources} style={styles.summary} />
+        ) : (
+          <Text style={styles.subtitle}>Posts from people with similar symptoms, summarized.</Text>
+        )}
+        {state.kind === 'searching' ? (
+          <View style={styles.searching}>
+            <Heartbeat />
+            <Text style={styles.subtitle}>Searching</Text>
+          </View>
+        ) : null}
+        {state.kind === 'failed' ? <Text style={styles.error}>{state.error}</Text> : null}
+        {state.kind === 'idle' || state.kind === 'failed' ? (
+          <Pressable onPress={search} style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
+            <Text style={styles.buttonText}>Search</Text>
+          </Pressable>
+        ) : null}
+      </View>
 
       {state.kind === 'done' ? (
-        <View style={styles.result}>
-          <CitedText text={state.result.summary} sources={state.result.sources} style={styles.summary} />
-          <View style={styles.sources}>
-            {state.result.sources.map((source, index) => (
-              <Pressable key={source.url} onPress={() => WebBrowser.openBrowserAsync(source.url)} style={({ pressed }) => [styles.source, pressed && styles.pressed]}>
-                <Text style={styles.sourceNumberText}>{index + 1}.</Text>
-                <View style={styles.sourceBody}>
-                  <Text style={styles.sourceTitle} numberOfLines={1}>{source.title}</Text>
-                  <Text style={styles.sourceSite} numberOfLines={1}>{source.site}</Text>
-                </View>
-              </Pressable>
-            ))}
-          </View>
+        <View style={styles.sources}>
+          {state.result.sources.map((source, index) => (
+            <Pressable
+              key={source.url}
+              onPress={() => WebBrowser.openBrowserAsync(source.url)}
+              style={({ pressed }) => [styles.source, index > 0 && styles.sourceDivider, pressed && styles.pressed]}
+            >
+              <Text style={styles.sourceNumber}>{index + 1}</Text>
+              <View style={styles.sourceBody}>
+                <Text style={styles.sourceTitle} numberOfLines={1}>{source.title}</Text>
+                <Text style={styles.sourceSite} numberOfLines={1}>{source.site}</Text>
+              </View>
+            </Pressable>
+          ))}
         </View>
-      ) : null}
-
-      {state.kind === 'failed' ? <Text style={styles.error}>{state.error}</Text> : null}
-
-      {state.kind === 'idle' || state.kind === 'failed' ? (
-        <Pressable onPress={search} style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
-          <Text style={styles.buttonText}>Search</Text>
-        </Pressable>
       ) : null}
     </View>
   );
 }
 
+// iOS grouped style: a title, then content in inset rounded groups, spaced on an 8pt rhythm.
 const styles = StyleSheet.create({
-  card: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.border, paddingTop: 24, gap: 6 },
-  title: { fontSize: 24, lineHeight: 28, fontFamily: fonts.displayBold, color: colors.text },
-  subtitle: { fontSize: 14, lineHeight: 19, color: colors.textMuted },
-  button: {
-    marginTop: 14, alignSelf: 'flex-start', paddingHorizontal: 26, height: 44, borderRadius: radius.pill, backgroundColor: colors.text,
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-  },
-  buttonText: { fontSize: 16, fontWeight: '600', color: colors.background },
-  pressed: { opacity: 0.7 },
-  searching: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 10 },
-  searchingText: { fontSize: 15, color: colors.textMuted },
-  result: { marginTop: 12, gap: 14 },
-  summary: { fontSize: 16, lineHeight: 24, color: colors.text },
-  sources: { gap: 8 },
-  source: { flexDirection: 'row', alignItems: 'baseline', gap: 8, paddingVertical: 4 },
-  sourceNumberText: { fontSize: 14, color: colors.textMuted, fontVariant: ['tabular-nums'] },
-  sourceBody: { flex: 1 },
-  sourceTitle: { fontSize: 14, fontWeight: '600', color: colors.text },
-  sourceSite: { fontSize: 12, color: colors.textMuted },
-  error: { fontSize: 14, color: colors.textMuted, marginTop: 10 },
+  section: { gap: 8 },
+  title: { fontSize: 20, lineHeight: 25, fontWeight: '700', color: colors.text },
+  group: { backgroundColor: colors.surface, borderRadius: 14, padding: 16, gap: 16 },
+  subtitle: { fontSize: 15, lineHeight: 20, color: colors.textMuted },
+  summary: { fontSize: 17, lineHeight: 24, color: colors.text },
+  searching: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  error: { fontSize: 15, color: colors.textMuted },
+  button: { alignSelf: 'flex-start', paddingHorizontal: 20, height: 36, borderRadius: radius.pill, backgroundColor: colors.text, justifyContent: 'center' },
+  buttonText: { fontSize: 15, fontWeight: '600', color: colors.background },
+  pressed: { opacity: 0.6 },
+  sources: { backgroundColor: colors.surface, borderRadius: 14, paddingHorizontal: 16, marginTop: 8 },
+  source: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  sourceDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
+  sourceNumber: { width: 16, fontSize: 15, color: colors.textMuted, fontVariant: ['tabular-nums'] },
+  sourceBody: { flex: 1, gap: 2 },
+  sourceTitle: { fontSize: 15, color: colors.text },
+  sourceSite: { fontSize: 13, color: colors.textMuted },
 });

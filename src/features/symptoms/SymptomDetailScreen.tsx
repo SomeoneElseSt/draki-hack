@@ -61,8 +61,10 @@ export function SymptomDetailScreen() {
       </View>
 
       <View style={styles.quote}>
-        <Text style={styles.factLabel}>In your words</Text>
-        <Text style={styles.quoteText}>{symptom.text}</Text>
+        <Text style={styles.sectionTitle}>In your words</Text>
+        <View style={styles.group}>
+          <Text style={styles.quoteText}>{symptom.text}</Text>
+        </View>
       </View>
 
       <CommunityCard symptomId={symptom.id} />
@@ -71,7 +73,7 @@ export function SymptomDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 20, paddingBottom: 120, gap: 20 },
+  content: { paddingHorizontal: 20, paddingBottom: 120, gap: 28 },
   loading: { marginTop: 120 },
   error: { margin: 20, marginTop: 120, fontSize: 15, color: colors.textMuted },
   title: { fontSize: 38, lineHeight: 44, fontFamily: fonts.displayBold, color: colors.text },
@@ -81,6 +83,8 @@ const styles = StyleSheet.create({
   fact: { gap: 1 },
   factLabel: { fontSize: 13, color: colors.textMuted },
   factValue: { fontSize: 15, fontWeight: '600', color: colors.text },
-  quote: { gap: 4 },
-  quoteText: { fontSize: 18, lineHeight: 26, fontFamily: fonts.display, color: colors.text },
+  quote: { gap: 8 },
+  sectionTitle: { fontSize: 20, lineHeight: 25, fontWeight: '700', color: colors.text },
+  group: { backgroundColor: colors.surface, borderRadius: 14, padding: 16 },
+  quoteText: { fontSize: 17, lineHeight: 24, color: colors.text },
 });
