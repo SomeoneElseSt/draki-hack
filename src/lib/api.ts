@@ -1,3 +1,6 @@
+import { fetch as expoFetch } from 'expo/fetch';
+import { File } from 'expo-file-system';
+
 // Client for the Heally API in server/. Shapes mirror server/README.md.
 
 // Phone reaches the dev Mac over LAN; set EXPO_PUBLIC_API_URL to override.
@@ -32,6 +35,22 @@ async function request<T>(path: string, init?: RequestInit): Promise<ApiResult<T
   const response = await fetch(`${API_URL}${path}`, init).catch(() => null);
   if (!response) return { ok: false, error: `Can't reach the Heally server at ${API_URL}` };
 
+  const body = await response.json().catch(() => null);
+  if (!response.ok) return { ok: false, error: body?.error ?? `Server error ${response.status}` };
+  return { ok: true, data: body as T };
+}
+
+// Expo's fetch drops React Native's { uri, name, type } form parts, so the upload "fails to reach" the
+// server; expo-file-system's File is a real Blob that expo/fetch streams from disk.
+async function uploadAudio<T>(path: string, fileUri: string, fields: Record<string, string> = {}): Promise<ApiResult<T>> {
+  const form = new FormData();
+  form.append('file', new File(fileUri));
+  for (const [key, value] of Object.entries(fields)) form.append(key, value);
+  const response = await expoFetch(`${API_URL}${path}`, { method: 'POST', body: form }).catch((error: unknown) => {
+    console.warn('[upload]', path, error);
+    return null;
+  });
+  if (!response) return { ok: false, error: `Can't reach the Heally server at ${API_URL}` };
   const body = await response.json().catch(() => null);
   if (!response.ok) return { ok: false, error: body?.error ?? `Server error ${response.status}` };
   return { ok: true, data: body as T };
@@ -77,9 +96,7 @@ export function sendChat(messages: ChatMessage[]): Promise<ApiResult<{ reply: st
 
 // Transcription only: the caller decides whether the text becomes a log.
 export function transcribe(fileUri: string): Promise<ApiResult<{ text: string }>> {
-  const form = new FormData();
-  form.append('file', { uri: fileUri, name: 'voice.wav', type: 'audio/wav' } as unknown as Blob);
-  return request('/transcribe', { method: 'POST', body: form });
+  return uploadAudio('/transcribe', fileUri);
 }
 
 export type EnrichmentSource = { title: string; url: string; site: string; kind: 'community' | 'clinical' };
@@ -152,10 +169,7 @@ export type VisitSummary = { id: string; at: string; createdAt: string; duration
 export type Visit = VisitSummary & { transcript: string };
 
 export function uploadVisit(fileUri: string, at: string): Promise<ApiResult<Visit>> {
-  const form = new FormData();
-  form.append('file', { uri: fileUri, name: 'visit.wav', type: 'audio/wav' } as unknown as Blob);
-  form.append('at', at);
-  return request('/visits', { method: 'POST', body: form });
+  return uploadAudio('/visits', fileUri, { at });
 }
 
 export async function listVisits(): Promise<ApiResult<VisitSummary[]>> {
