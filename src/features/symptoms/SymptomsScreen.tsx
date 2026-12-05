@@ -1,10 +1,10 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { FlatList, LayoutAnimation, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { FlatList, LayoutAnimation, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { GlassIconButton } from '../../components/GlassIconButton';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Symptom, listSymptoms } from '../../lib/api';
-import { dayKey, monthName } from '../../lib/dates';
+import { dayKey } from '../../lib/dates';
 import { MonthView } from './MonthView';
 import { colors } from '../../theme';
 import { SymptomPill } from './SymptomPill';
@@ -61,7 +61,10 @@ export function SymptomsScreen() {
   if (mode === 'month') {
     return (
       <SafeAreaView style={styles.safe} edges={['top']}>
-        <Text style={styles.title}>Symptoms</Text>
+        <View style={styles.header}>
+          <Text style={styles.title}>Symptoms</Text>
+          <GlassIconButton icon="list" accessibilityLabel="Back to day view" onPress={() => switchMode('day')} />
+        </View>
         <MonthView selected={selected} onSelect={openDay} daysWithSymptoms={daysWithSymptoms} />
       </SafeAreaView>
     );
@@ -69,11 +72,10 @@ export function SymptomsScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <Pressable style={styles.back} onPress={() => switchMode('month')} hitSlop={12}>
-        <Ionicons name="chevron-back" size={24} color={colors.accentStrong} />
-        <Text style={styles.backLabel}>{monthName(selected)}</Text>
-      </Pressable>
-      <Text style={styles.title}>Symptoms</Text>
+      <View style={styles.header}>
+        <Text style={styles.title}>Symptoms</Text>
+        <GlassIconButton icon="calendar-outline" accessibilityLabel="Open calendar" onPress={() => switchMode('month')} />
+      </View>
       <WeekStrip selected={selected} onSelect={setSelected} daysWithSymptoms={daysWithSymptoms} />
       <View style={styles.divider} />
       <FlatList
@@ -94,9 +96,8 @@ export function SymptomsScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
-  title: { fontSize: 34, fontWeight: '800', color: colors.text, marginTop: 4, marginBottom: 12, paddingHorizontal: 20 },
-  back: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingTop: 8, alignSelf: 'flex-start' },
-  backLabel: { fontSize: 17, color: colors.accentStrong, fontWeight: '500' },
+  title: { fontSize: 34, fontWeight: '800', color: colors.text, paddingHorizontal: 20 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingRight: 20, marginTop: 12, marginBottom: 12 },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginTop: 8 },
   list: { padding: 16, paddingBottom: 120 },
   gap: { height: 10 },
