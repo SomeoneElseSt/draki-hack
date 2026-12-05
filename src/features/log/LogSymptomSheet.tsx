@@ -128,7 +128,11 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 26, fontWeight: '800', color: colors.text },
   // Fills the sheet so the mic and send buttons sit at its bottom edge.
-  input: { flex: 1, minHeight: 120, fontSize: 19, lineHeight: 26, color: colors.text, textAlignVertical: 'top', paddingVertical: 8 },
+  input: {
+    flex: 1, minHeight: 120, fontSize: 19, lineHeight: 26, color: colors.text, textAlignVertical: 'top',
+    backgroundColor: colors.surface, borderRadius: radius.card, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border,
+    paddingHorizontal: 16, paddingTop: 14, paddingBottom: 14,
+  },
   error: { color: '#C0392B', fontSize: 14 },
   actions: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   send: { width: SEND_SIZE, height: SEND_SIZE, borderRadius: SEND_SIZE / 2, backgroundColor: colors.text, alignItems: 'center', justifyContent: 'center' },

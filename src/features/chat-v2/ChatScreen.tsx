@@ -1,22 +1,23 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Image } from 'expo-image';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MicButton } from '../../components/MicButton';
-import { ChatMessage, Symptom, sendChat, symptomTitle } from '../../lib/api';
+import { sendChat, symptomTitle } from '../../lib/api';
+import { GlassButtonGroup } from '../../components/GlassButtonGroup';
 import { useDictation } from '../../lib/useDictation';
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { useKeyboardHeight } from '../../lib/useKeyboardHeight';
 import { colors, radius, TAB_BAR_CLEARANCE } from '../../theme';
+import { ThreadsDrawer } from './ThreadsDrawer';
+import { Thread, Turn, newThreadId, useThreads } from './threads';
 import { TypingDots } from './TypingDots';
 
 // Space between the composer and the top of the keyboard.
 const KEYBOARD_GAP = 8;
 const GLASS = isLiquidGlassAvailable();
-
-type Turn = ChatMessage & { id: string; logged?: Symptom | null; failed?: boolean };
 
 export function ChatScreen() {
   const insets = useSafeAreaInsets();
@@ -27,6 +28,25 @@ export function ChatScreen() {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState('');
   const [thinking, setThinking] = useState(false);
+  const [threadId, setThreadId] = useState(newThreadId);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const { threads, saveThread } = useThreads();
+
+  useEffect(() => {
+    saveThread(threadId, turns);
+  }, [threadId, turns, saveThread]);
+
+  // A reply still in flight would land in whichever thread is open, so switching waits for it.
+  function openThread(id: string, threadTurns: Turn[]) {
+    if (thinking) return;
+    setThreadId(id);
+    setTurns(threadTurns);
+    setDraft('');
+    setDrawerOpen(false);
+  }
+
+  const startNewChat = () => openThread(newThreadId(), []);
+  const selectThread = (thread: Thread) => openThread(thread.id, thread.turns);
   const dictation = useDictation((spoken) => setDraft((current) => (current ? `${current} ${spoken}` : spoken)));
 
   async function send(text?: string) {
@@ -51,7 +71,15 @@ export function ChatScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <Text style={styles.title}>Chat</Text>
+      <View style={styles.header}>
+        <Text style={styles.title}>Chat</Text>
+        <GlassButtonGroup
+          buttons={[
+            { icon: 'albums-outline', accessibilityLabel: 'Chats', onPress: () => setDrawerOpen(true) },
+            { icon: 'create-outline', accessibilityLabel: 'New chat', onPress: startNewChat },
+          ]}
+        />
+      </View>
       <View style={styles.flex}>
         <FlatList
           ref={listRef}
@@ -91,6 +119,14 @@ export function ChatScreen() {
         </GlassView>
         {dictation.error ? <Text style={styles.error}>{dictation.error}</Text> : null}
       </View>
+      <ThreadsDrawer
+        visible={drawerOpen}
+        threads={threads}
+        activeId={threadId}
+        onSelect={selectThread}
+        onNewChat={startNewChat}
+        onClose={() => setDrawerOpen(false)}
+      />
     </SafeAreaView>
   );
 }
@@ -128,7 +164,8 @@ const EXAMPLE_PROMPTS = [
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
-  title: { fontSize: 34, fontWeight: '800', color: colors.text, marginTop: 12, marginBottom: 4, paddingHorizontal: 20 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingRight: 20, marginTop: 12, marginBottom: 4 },
+  title: { fontSize: 34, fontWeight: '800', color: colors.text, paddingHorizontal: 20 },
   thread: { padding: 16, gap: 14, flexGrow: 1 },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   illustration: { width: 200, height: 200 },
