@@ -23,8 +23,8 @@ export function ChatScreen() {
   const [thinking, setThinking] = useState(false);
   const dictation = useDictation((spoken) => setDraft((current) => (current ? `${current} ${spoken}` : spoken)));
 
-  async function send() {
-    const content = draft.trim();
+  async function send(text?: string) {
+    const content = (text ?? draft).trim();
     if (!content || thinking) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     const userTurn: Turn = { id: `u${Date.now()}`, role: 'user', content };
@@ -58,6 +58,13 @@ export function ChatScreen() {
           ListEmptyComponent={
             <View style={styles.empty}>
               <Image source={require('../../../assets/illustrations/chat-empty.png')} style={styles.illustration} contentFit="contain" />
+              <View style={styles.examples}>
+                {EXAMPLE_PROMPTS.map((prompt) => (
+                  <Pressable key={prompt} onPress={() => send(prompt)} style={({ pressed }) => [styles.example, pressed && styles.examplePressed]}>
+                    <Text style={styles.exampleText}>{prompt}</Text>
+                  </Pressable>
+                ))}
+              </View>
             </View>
           }
           ListFooterComponent={thinking ? <TypingDots /> : undefined}
@@ -72,7 +79,7 @@ export function ChatScreen() {
             onChangeText={setDraft}
             multiline
           />
-          <Pressable accessibilityLabel="Send" disabled={!canSend} onPress={send} style={[styles.send, !canSend && styles.sendDisabled]}>
+          <Pressable accessibilityLabel="Send" disabled={!canSend} onPress={() => send()} style={[styles.send, !canSend && styles.sendDisabled]}>
             <Ionicons name="arrow-up" size={20} color={colors.background} />
           </Pressable>
         </View>
@@ -105,13 +112,24 @@ function Bubble({ turn }: { turn: Turn }) {
 
 const SEND_SIZE = 36;
 
+const EXAMPLE_PROMPTS = [
+  'How has my cough changed this week?',
+  'Summarize my symptoms for my doctor',
+  'What tends to make my headaches worse?',
+  'Knee hurts 6/10 after running',
+];
+
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
   title: { fontSize: 34, fontWeight: '800', color: colors.text, marginTop: 12, marginBottom: 4, paddingHorizontal: 20 },
   thread: { padding: 16, gap: 14, flexGrow: 1 },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  illustration: { width: 240, height: 240 },
+  illustration: { width: 200, height: 200 },
+  examples: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 8, paddingHorizontal: 8 },
+  example: { backgroundColor: colors.accentSoft, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 10 },
+  examplePressed: { backgroundColor: colors.accent },
+  exampleText: { fontSize: 14, fontWeight: '500', color: colors.text },
   userBubble: { alignSelf: 'flex-end', maxWidth: '82%', backgroundColor: colors.accent, borderRadius: 22, borderBottomRightRadius: 6, paddingHorizontal: 16, paddingVertical: 10 },
   userText: { fontSize: 16, lineHeight: 22, color: colors.text },
   assistant: { alignSelf: 'flex-start', maxWidth: '92%', gap: 6 },
@@ -123,7 +141,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginHorizontal: 12, padding: 6,
     borderRadius: 30, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border,
   },
-  input: { flex: 1, fontSize: 16, color: colors.text, maxHeight: 120, paddingVertical: 12 },
+  // 14 + 20 + 14 = 48, the mic button's height, so one line of text centres on it.
+  input: { flex: 1, fontSize: 16, lineHeight: 20, color: colors.text, maxHeight: 120, paddingTop: 14, paddingBottom: 14 },
   send: { width: SEND_SIZE, height: SEND_SIZE, borderRadius: SEND_SIZE / 2, backgroundColor: colors.text, alignItems: 'center', justifyContent: 'center', margin: 6 },
   sendDisabled: { opacity: 0.2 },
   error: { color: '#C0392B', fontSize: 13, textAlign: 'center', marginBottom: 6 },

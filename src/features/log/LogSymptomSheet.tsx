@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Animated, Easing, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { MicButton } from '../../components/MicButton';
 import { PulseOrb } from '../../components/PulseOrb';
 import { Symptom, createSymptom, symptomSeverity, symptomTitle } from '../../lib/api';
@@ -11,7 +11,22 @@ import { colors, radius } from '../../theme';
 
 type Phase = { kind: 'compose' } | { kind: 'saving' } | { kind: 'done'; symptom: Symptom };
 
+// The form sheet doesn't move for the keyboard, so pad its bottom by the keyboard's height.
+function useKeyboardHeight() {
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardWillShow', (event) => setHeight(event.endCoordinates.height));
+    const hide = Keyboard.addListener('keyboardWillHide', () => setHeight(0));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  return height;
+}
+
 export function LogSymptomSheet() {
+  const keyboardHeight = useKeyboardHeight();
   const [phase, setPhase] = useState<Phase>({ kind: 'compose' });
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -45,7 +60,7 @@ export function LogSymptomSheet() {
   const canSubmit = text.trim().length > 0 && dictation.state === 'idle';
 
   return (
-    <View style={styles.sheet}>
+    <View style={[styles.sheet, keyboardHeight > 0 && { paddingBottom: keyboardHeight + 12 }]}>
       <Text style={styles.title}>How are you feeling?</Text>
       <TextInput
         style={styles.input}
