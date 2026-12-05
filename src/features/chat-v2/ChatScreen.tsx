@@ -138,6 +138,15 @@ export function ChatScreen() {
   );
 }
 
+// Shown for now; only copy is wired up.
+const PLACEHOLDER_ACTIONS: { icon: keyof typeof Ionicons.glyphMap; label: string }[] = [
+  { icon: 'thumbs-up-outline', label: 'Good reply' },
+  { icon: 'thumbs-down-outline', label: 'Bad reply' },
+  { icon: 'volume-medium-outline', label: 'Read aloud' },
+  { icon: 'share-outline', label: 'Share' },
+  { icon: 'ellipsis-horizontal', label: 'More' },
+];
+
 function CopyButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
   return (
@@ -151,7 +160,7 @@ function CopyButton({ text }: { text: string }) {
         setTimeout(() => setCopied(false), 1500);
       }}
     >
-      <Ionicons name={copied ? 'checkmark' : 'copy-outline'} size={16} color={colors.textMuted} />
+      <Ionicons name={copied ? 'checkmark' : 'copy-outline'} size={17} color={colors.textMuted} />
     </Pressable>
   );
 }
@@ -180,6 +189,11 @@ function Bubble({ turn, streaming, onStreamed }: { turn: Turn; streaming: boolea
       {!streaming && !turn.failed ? (
         <View style={styles.actions}>
           <CopyButton text={turn.content} />
+          {PLACEHOLDER_ACTIONS.map(({ icon, label }) => (
+            <Pressable key={label} accessibilityLabel={label} hitSlop={10} onPress={() => Haptics.selectionAsync()}>
+              <Ionicons name={icon} size={17} color={colors.textMuted} />
+            </Pressable>
+          ))}
           {turn.at ? <Text style={styles.time}>{timeLabel(turn.at)}</Text> : null}
         </View>
       ) : null}
@@ -212,8 +226,8 @@ const styles = StyleSheet.create({
   userText: { fontSize: 16, lineHeight: 22, color: colors.text },
   assistant: { alignSelf: 'flex-start', maxWidth: '92%', gap: 6 },
   assistantText: { fontSize: 16, lineHeight: 23, color: colors.text },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 2 },
-  time: { fontSize: 12, color: colors.textMuted, fontVariant: ['tabular-nums'] },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 18, marginTop: 4 },
+  time: { fontSize: 12, color: colors.textMuted, marginLeft: 'auto', fontVariant: ['tabular-nums'] },
   failedText: { color: '#C0392B' },
   loggedChip: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', backgroundColor: colors.accentSoft, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 5 },
   loggedText: { fontSize: 13, fontWeight: '600', color: colors.text },
