@@ -9,6 +9,36 @@ import { Symptom, createSymptom, symptomSeverity, symptomTitle } from '../../lib
 import { useDictation } from '../../lib/useDictation';
 import { useKeyboardHeight } from '../../lib/useKeyboardHeight';
 import { colors, radius, fonts } from '../../theme';
+import { RecordVisit } from './RecordVisit';
+
+type Mode = 'symptom' | 'visit';
+
+const MODES: { mode: Mode; label: string }[] = [
+  { mode: 'symptom', label: 'Log a symptom' },
+  { mode: 'visit', label: 'Record a visit' },
+];
+
+function ModePicker({ mode, onChange }: { mode: Mode; onChange: (mode: Mode) => void }) {
+  return (
+    <View style={styles.picker}>
+      {MODES.map((option) => (
+        <Pressable
+          key={option.mode}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: option.mode === mode }}
+          onPress={() => {
+            if (option.mode === mode) return;
+            Haptics.selectionAsync();
+            onChange(option.mode);
+          }}
+          style={[styles.segment, option.mode === mode && styles.segmentSelected]}
+        >
+          <Text style={[styles.segmentText, option.mode === mode && styles.segmentTextSelected]}>{option.label}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
 
 type Phase = { kind: 'compose' } | { kind: 'saving' } | { kind: 'done'; symptom: Symptom };
 
@@ -23,6 +53,7 @@ export function LogSymptomSheet() {
   const [phase, setPhase] = useState<Phase>({ kind: 'compose' });
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [mode, setMode] = useState<Mode>('symptom');
   const dictation = useDictation((spoken) => setText((current) => (current ? `${current} ${spoken}` : spoken)));
 
   async function submit() {
@@ -52,10 +83,26 @@ export function LogSymptomSheet() {
 
   const canSubmit = text.trim().length > 0 && dictation.state === 'idle';
 
+  function changeMode(next: Mode) {
+    Keyboard.dismiss();
+    setMode(next);
+  }
+
+  if (mode === 'visit') {
+    return (
+      <View style={styles.sheet}>
+        <Pressable accessibilityLabel="Close" style={styles.grabberHitArea} onPress={closeSheet} />
+        <ModePicker mode={mode} onChange={changeMode} />
+        <RecordVisit />
+      </View>
+    );
+  }
+
   return (
     <View style={[styles.sheet, keyboardHeight > 0 && { paddingBottom: keyboardHeight + 12 }]}>
       {/* With the keyboard up the sheet only closes after a drag past it; tapping the grabber closes it at once. */}
       <Pressable accessibilityLabel="Close" style={styles.grabberHitArea} onPress={closeSheet} />
+      <ModePicker mode={mode} onChange={changeMode} />
       <Text style={styles.title}>How are you feeling?</Text>
       <TextInput
         style={styles.input}
@@ -123,6 +170,11 @@ const SEND_SIZE = 48;
 const CHECK_SIZE = 84;
 
 const styles = StyleSheet.create({
+  picker: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: radius.pill, padding: 3, marginBottom: 8 },
+  segment: { flex: 1, height: 34, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  segmentSelected: { backgroundColor: colors.background, shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } },
+  segmentText: { fontSize: 14, fontWeight: '500', color: colors.textMuted },
+  segmentTextSelected: { color: colors.text, fontWeight: '600' },
   grabberHitArea: { position: 'absolute', top: 0, left: 0, right: 0, height: 28, zIndex: 1 },
   sheet: { flex: 1, padding: 24, paddingTop: 32, paddingBottom: 28, backgroundColor: colors.background, gap: 12 },
   center: { alignItems: 'center', justifyContent: 'center' },

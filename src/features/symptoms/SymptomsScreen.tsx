@@ -3,15 +3,19 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FlatList, LayoutAnimation, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { GlassIconButton } from '../../components/GlassIconButton';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Symptom, listSymptoms } from '../../lib/api';
+import { Symptom, VisitSummary, listSymptoms, listVisits } from '../../lib/api';
+import { VisitPill } from '../visits/VisitPill';
 import { dayKey } from '../../lib/dates';
 import { MonthView } from './MonthView';
 import { colors, fonts } from '../../theme';
 import { SymptomPill } from './SymptomPill';
 import { WeekStrip } from './WeekStrip';
 
+type HistoryItem = { kind: 'symptom'; at: string; symptom: Symptom } | { kind: 'visit'; at: string; visit: VisitSummary };
+
 export function SymptomsScreen() {
   const [symptoms, setSymptoms] = useState<Symptom[]>([]);
+  const [visits, setVisits] = useState<VisitSummary[]>([]);
   const [selected, setSelected] = useState(() => new Date());
   // Only a user pull shows the spinner; refetching on tab focus is silent so the list doesn't jump.
   const [refreshing, setRefreshing] = useState(false);
@@ -28,6 +32,8 @@ export function SymptomsScreen() {
   }, [day]);
 
   const load = useCallback(async () => {
+    // Visits are optional: if that call fails the symptom list still shows.
+    listVisits().then((visitResult) => visitResult.ok && setVisits(visitResult.data));
     const result = await listSymptoms();
     setLoaded(true);
     if (!result.ok) {
@@ -53,13 +59,17 @@ export function SymptomsScreen() {
   );
 
   const byDay = useMemo(() => {
-    const groups = new Map<string, Symptom[]>();
-    for (const symptom of symptoms) {
-      const key = dayKey(new Date(symptom.at));
-      groups.set(key, [...(groups.get(key) ?? []), symptom]);
+    const items: HistoryItem[] = [
+      ...symptoms.map((symptom): HistoryItem => ({ kind: 'symptom', at: symptom.at, symptom })),
+      ...visits.map((visit): HistoryItem => ({ kind: 'visit', at: visit.at, visit })),
+    ].sort((a, b) => b.at.localeCompare(a.at));
+    const groups = new Map<string, HistoryItem[]>();
+    for (const item of items) {
+      const key = dayKey(new Date(item.at));
+      groups.set(key, [...(groups.get(key) ?? []), item]);
     }
     return groups;
-  }, [symptoms]);
+  }, [symptoms, visits]);
 
   const daysWithSymptoms = useMemo(() => new Set(byDay.keys()), [byDay]);
   const daySymptoms = byDay.get(dayKey(selected)) ?? [];
@@ -78,7 +88,7 @@ export function SymptomsScreen() {
     return (
       <SafeAreaView style={styles.safe} edges={['top']}>
         <View style={styles.header}>
-          <Text style={styles.title}>Symptoms</Text>
+          <Text style={styles.title}>History</Text>
           <GlassIconButton icon="list" accessibilityLabel="Back to day view" onPress={() => switchMode('day')} />
         </View>
         <MonthView selected={selected} onSelect={openDay} daysWithSymptoms={daysWithSymptoms} />
@@ -89,15 +99,15 @@ export function SymptomsScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.header}>
-        <Text style={styles.title}>Symptoms</Text>
+        <Text style={styles.title}>History</Text>
         <GlassIconButton icon="calendar-outline" accessibilityLabel="Open calendar" onPress={() => switchMode('month')} />
       </View>
       <WeekStrip selected={selected} onSelect={setSelected} daysWithSymptoms={daysWithSymptoms} />
       <View style={styles.divider} />
       <FlatList
         data={daySymptoms}
-        keyExtractor={(symptom) => symptom.id}
-        renderItem={({ item }) => <SymptomPill symptom={item} />}
+        keyExtractor={(item) => (item.kind === 'symptom' ? item.symptom.id : item.visit.id)}
+        renderItem={({ item }) => (item.kind === 'symptom' ? <SymptomPill symptom={item.symptom} /> : <VisitPill visit={item.visit} />)}
         ItemSeparatorComponent={() => <View style={styles.gap} />}
         contentContainerStyle={styles.list}
         contentInsetAdjustmentBehavior="automatic"

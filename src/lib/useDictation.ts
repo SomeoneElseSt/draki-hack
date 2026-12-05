@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { transcribe } from './api';
 
 // TrustedRouter's transcription rejects M4A ("unsupported audio format") but accepts WAV, so record 16 kHz mono PCM.
-const SPEECH_WAV: RecordingOptions = {
+export const SPEECH_WAV: RecordingOptions = {
   ...RecordingPresets.HIGH_QUALITY,
   extension: '.wav',
   sampleRate: 16000,

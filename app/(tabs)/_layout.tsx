@@ -15,7 +15,7 @@ export default function TabsLayout() {
         <NativeTabs.Trigger.Icon sf={{ default: 'bubble.left', selected: 'bubble.left.fill' }} md="chat" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="symptoms">
-        <NativeTabs.Trigger.Label>Symptoms</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>History</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: 'heart.text.square', selected: 'heart.text.square.fill' }} md="monitor_heart" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="settings">

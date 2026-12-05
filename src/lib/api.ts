@@ -147,3 +147,22 @@ export type DailyVitals = {
 export function latestVitals(): Promise<ApiResult<DailyVitals & { lastSyncedAt: string }>> {
   return request('/vitals/latest');
 }
+
+export type VisitSummary = { id: string; at: string; createdAt: string; durationSeconds: number; title: string; summary: string };
+export type Visit = VisitSummary & { transcript: string };
+
+export function uploadVisit(fileUri: string, at: string): Promise<ApiResult<Visit>> {
+  const form = new FormData();
+  form.append('file', { uri: fileUri, name: 'visit.wav', type: 'audio/wav' } as unknown as Blob);
+  form.append('at', at);
+  return request('/visits', { method: 'POST', body: form });
+}
+
+export async function listVisits(): Promise<ApiResult<VisitSummary[]>> {
+  const result = await request<{ visits: VisitSummary[] }>('/visits');
+  return result.ok ? { ok: true, data: result.data.visits } : result;
+}
+
+export function getVisit(id: string): Promise<ApiResult<Visit>> {
+  return request(`/visits/${id}`);
+}
