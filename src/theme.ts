@@ -2,6 +2,8 @@
 export const colors = {
   accent: '#FFBAFF',
   accentSoft: '#FFE6FF',
+  // Deeper pink for small marks (dots, spinners) that #FFBAFF is too pale to show on white.
+  accentStrong: '#E77BE7',
   background: '#FFFFFF',
   surface: '#F7F5F7',
   text: '#1A1A1A',

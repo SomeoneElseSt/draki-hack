@@ -1,0 +1,50 @@
+// Client for the Heally API in server/. Shapes mirror server/README.md.
+
+// Phone reaches the dev Mac over LAN; set EXPO_PUBLIC_API_URL to override.
+const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://10.0.0.123:8787';
+
+export type SymptomSource = 'app' | 'voice' | 'watch' | 'chat';
+
+export type StructuredSymptom = {
+  symptom: string;
+  bodyArea: string | null;
+  duration: string | null;
+  severity: number | null;
+  summary: string;
+};
+
+export type Symptom = {
+  id: string;
+  text: string;
+  source: SymptomSource;
+  at: string;
+  createdAt: string;
+  severity: number | null;
+  structured: StructuredSymptom | null;
+  structureError: string | null;
+};
+
+export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: string };
+
+async function request<T>(path: string, init?: RequestInit): Promise<ApiResult<T>> {
+  const response = await fetch(`${API_URL}${path}`, init).catch(() => null);
+  if (!response) return { ok: false, error: `Can't reach the Heally server at ${API_URL}` };
+
+  const body = await response.json().catch(() => null);
+  if (!response.ok) return { ok: false, error: body?.error ?? `Server error ${response.status}` };
+  return { ok: true, data: body as T };
+}
+
+export async function listSymptoms(limit = 200): Promise<ApiResult<Symptom[]>> {
+  const result = await request<{ symptoms: Symptom[] }>(`/symptoms?limit=${limit}`);
+  if (!result.ok) return result;
+  return { ok: true, data: result.data.symptoms };
+}
+
+export function symptomTitle(symptom: Symptom): string {
+  return symptom.structured?.symptom ?? symptom.text;
+}
+
+export function symptomSeverity(symptom: Symptom): number | null {
+  return symptom.severity ?? symptom.structured?.severity ?? null;
+}
