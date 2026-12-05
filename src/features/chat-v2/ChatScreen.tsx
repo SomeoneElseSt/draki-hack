@@ -2,20 +2,19 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useRef, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { MicButton } from '../../components/MicButton';
 import { ChatMessage, Symptom, sendChat, symptomTitle } from '../../lib/api';
 import { useDictation } from '../../lib/useDictation';
 import { colors, radius } from '../../theme';
 import { TypingDots } from './TypingDots';
 
-// Clears the floating native tab bar.
-const TAB_BAR_HEIGHT = 64;
+// The native tab bar already sits below the screen's content area.
+const COMPOSER_GAP = 10;
 
 type Turn = ChatMessage & { id: string; logged?: Symptom | null; failed?: boolean };
 
 export function ChatScreen() {
-  const insets = useSafeAreaInsets();
   const listRef = useRef<FlatList<Turn>>(null);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState('');
@@ -57,7 +56,7 @@ export function ChatScreen() {
           ListEmptyComponent={<Text style={styles.empty}>Ask anything about how you've been feeling.</Text>}
           ListFooterComponent={thinking ? <TypingDots /> : undefined}
         />
-        <View style={[styles.composer, { marginBottom: insets.bottom + TAB_BAR_HEIGHT }]}>
+        <View style={[styles.composer, { marginBottom: COMPOSER_GAP }]}>
           <MicButton state={dictation.state} onPress={dictation.toggle} />
           <TextInput
             style={styles.input}
@@ -120,5 +119,5 @@ const styles = StyleSheet.create({
   input: { flex: 1, fontSize: 16, color: colors.text, maxHeight: 120, paddingVertical: 12 },
   send: { width: SEND_SIZE, height: SEND_SIZE, borderRadius: SEND_SIZE / 2, backgroundColor: colors.text, alignItems: 'center', justifyContent: 'center', margin: 6 },
   sendDisabled: { opacity: 0.2 },
-  error: { color: '#C0392B', fontSize: 13, textAlign: 'center', marginTop: -50 },
+  error: { color: '#C0392B', fontSize: 13, textAlign: 'center', marginBottom: 6 },
 });

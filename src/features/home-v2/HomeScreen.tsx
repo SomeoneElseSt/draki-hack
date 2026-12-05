@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { LogSymptomButton } from '../../components/LogSymptomButton';
 import { Enrichment, Symptom, latestEnrichment, listSymptoms, runEnrichment } from '../../lib/api';
 import { colors } from '../../theme';
@@ -9,11 +9,10 @@ import { SymptomPill } from '../symptoms/SymptomPill';
 import { PossibilityCard } from './PossibilityCard';
 
 const RECENT_COUNT = 4;
-// Clears the floating native tab bar.
-const TAB_BAR_HEIGHT = 64;
+// The native tab bar already sits below the screen's content area.
+const FAB_GAP = 16;
 
 export function HomeScreen() {
-  const insets = useSafeAreaInsets();
   const [symptoms, setSymptoms] = useState<Symptom[]>([]);
   const [enrichment, setEnrichment] = useState<Enrichment | null>(null);
   const [enriching, setEnriching] = useState(false);
@@ -79,7 +78,7 @@ export function HomeScreen() {
         </View>
       </ScrollView>
 
-      <View style={[styles.fab, { bottom: insets.bottom + TAB_BAR_HEIGHT }]}>
+      <View style={[styles.fab, { bottom: FAB_GAP }]}>
         <LogSymptomButton onPress={() => router.push('/log')} />
       </View>
     </SafeAreaView>
