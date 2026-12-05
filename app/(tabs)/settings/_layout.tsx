@@ -18,6 +18,7 @@ export default function SettingsLayout() {
       <Stack.Screen name="account" options={{ title: '' }} />
       <Stack.Screen name="export" options={{ title: '' }} />
       <Stack.Screen name="privacy" options={{ title: '' }} />
+      <Stack.Screen name="apple-health" options={{ title: '' }} />
     </Stack>
   );
 }

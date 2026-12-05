@@ -9,6 +9,7 @@ const USER_NAME = 'Stiven';
 
 const ROWS: { label: string; href: Href }[] = [
   { label: 'Account', href: '/settings/account' },
+  { label: 'Sync with Apple Health', href: '/settings/apple-health' },
   { label: 'Export my data', href: '/settings/export' },
   { label: 'Privacy', href: '/settings/privacy' },
 ];

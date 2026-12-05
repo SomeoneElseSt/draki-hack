@@ -134,3 +134,16 @@ export function searchCommunity(id: string): Promise<ApiResult<CommunitySummary>
     body: JSON.stringify({ timeZone: TIME_ZONE }),
   });
 }
+
+export type DailyVitals = {
+  date: string;
+  steps: number | null;
+  restingHeartRate: number | null;
+  sleepSeconds: number | null;
+  source: string;
+  updatedAt: string;
+};
+
+export function latestVitals(): Promise<ApiResult<DailyVitals & { lastSyncedAt: string }>> {
+  return request('/vitals/latest');
+}
