@@ -6,6 +6,7 @@ import { CommunitySummary, cachedCommunitySummary, searchCommunity } from '../..
 import { colors, fonts, radius } from '../../theme';
 import { Heartbeat } from '../chat-v2/Heartbeat';
 import { CitedText } from './CitedText';
+import { SourceFavicon } from './SourceFavicon';
 
 type State = { kind: 'idle' } | { kind: 'searching' } | { kind: 'done'; result: CommunitySummary } | { kind: 'failed'; error: string };
 
@@ -57,7 +58,7 @@ export function CommunityCard({ symptomId }: { symptomId: string }) {
               onPress={() => WebBrowser.openBrowserAsync(source.url)}
               style={({ pressed }) => [styles.source, index > 0 && styles.sourceDivider, pressed && styles.pressed]}
             >
-              <Text style={styles.sourceNumber}>{index + 1}</Text>
+              <SourceFavicon source={source} size={20} radius={4} />
               <View style={styles.sourceBody}>
                 <Text style={styles.sourceTitle} numberOfLines={1}>{source.title}</Text>
                 <Text style={styles.sourceSite} numberOfLines={1}>{source.site}</Text>
@@ -85,7 +86,6 @@ const styles = StyleSheet.create({
   sources: { backgroundColor: colors.surface, borderRadius: 14, paddingHorizontal: 16, marginTop: 8 },
   source: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   sourceDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
-  sourceNumber: { width: 16, fontSize: 15, color: colors.textMuted, fontVariant: ['tabular-nums'] },
   sourceBody: { flex: 1, gap: 2 },
   sourceTitle: { fontSize: 15, color: colors.text },
   sourceSite: { fontSize: 13, color: colors.textMuted },
