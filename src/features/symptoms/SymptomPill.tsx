@@ -15,7 +15,7 @@ export function SymptomPill({ symptom }: { symptom: Symptom }) {
       </View>
       <View style={styles.body}>
         <Text style={styles.title} numberOfLines={1}>{capitalize(symptomTitle(symptom))}</Text>
-        {details ? <Text style={styles.details} numberOfLines={1}>{details}</Text> : null}
+        {details ? <Text style={styles.details} numberOfLines={1}>{capitalize(details)}</Text> : null}
       </View>
       <View style={styles.meta}>
         <Text style={styles.time}>{timeLabel(symptom.at)}</Text>
