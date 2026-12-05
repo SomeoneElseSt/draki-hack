@@ -54,3 +54,11 @@ export type Health = { ok: boolean; chatModel: string; transcribeModel: string; 
 export function getHealth(): Promise<ApiResult<Health>> {
   return request<Health>('/health');
 }
+
+export function createSymptom(text: string, severity: number | null): Promise<ApiResult<Symptom>> {
+  return request<Symptom>('/symptoms', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ text, source: 'app', ...(severity ? { severity } : {}) }),
+  });
+}
