@@ -13,7 +13,7 @@ const STRUCTURE_SCHEMA = {
       type: "string",
       description: "Short noun phrase naming the symptom, including the body part when mentioned, e.g. 'lower back pain', 'sore throat', 'headache'. Lowercase, no verb forms.",
     },
-    bodyArea: { type: ["string", "null"], description: "Body area if stated or obvious, e.g. 'lower back', 'throat'; else null." },
+    bodyArea: { type: ["string", "null"], description: "Body area if stated or obvious, keeping the side the user names: 'left knee', 'right shoulder', 'lower back'; else null." },
     duration: { type: ["string", "null"], description: "Normalised short phrase, e.g. 'since this morning', '2 hours', '3 days'; else null." },
     severity: { type: ["integer", "null"], minimum: 1, maximum: 10, description: "1 mild to 10 worst, from 'N out of 10', 'N/10', or words like mild/moderate/severe; null if not stated." },
     summary: { type: "string", description: "One neutral sentence in plain language, not a copy of the raw text." },
@@ -27,7 +27,8 @@ for what is truly not stated or clearly implied.
 - symptom: a short noun phrase that reads well on its own as a card title, and includes the body part
   when one is mentioned: "lower back pain", "sore throat", "headache". Never a bare verb or vague
   word like "aching".
-- bodyArea: the body part or area, e.g. "lower back", "throat". Fill it whenever the symptom names one.
+- bodyArea: the body part or area, e.g. "lower back", "throat". Fill it whenever the symptom names one,
+  and keep the side when the user names one: "left knee", not "knee"; "right shoulder".
 - duration: normalise what they said to a short phrase: "since this morning", "2 hours", "3 days".
   "Since I woke up" is "since this morning" when it is morning, else keep their wording.
 - severity: extract the 1-10 number whenever they give one: "4 out of 10", "4/10", "maybe 4" -> 4.
