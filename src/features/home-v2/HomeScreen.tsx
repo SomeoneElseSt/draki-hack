@@ -2,7 +2,6 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import * as Haptics from 'expo-haptics';
 import { Href, router, useFocusEffect } from 'expo-router';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,7 +13,7 @@ import { colors, fonts, radius, TAB_BAR_CLEARANCE } from '../../theme';
 
 const USER_NAME = 'Stiven';
 const WEEK_LENGTH = 7;
-const HERO_MAP = 132;
+const HERO_MAP = 110;
 const ROW_MAP = 34;
 const RECENT_COUNT = 3;
 const SECONDS_PER_HOUR = 3600;
@@ -132,19 +131,25 @@ export function HomeScreen() {
   return (
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 140 }} showsVerticalScrollIndicator={false}>
-        <LinearGradient colors={[colors.accent, colors.accentSoft, colors.surface]} locations={[0, 0.6, 1]} style={[styles.hero, { paddingTop: insets.top + 12 }]}>
-          <View style={styles.topBar}>
-            <Pressable style={styles.avatar} accessibilityLabel="Settings" onPress={() => router.push('/settings')}>
-              <Text style={styles.avatarText}>{USER_NAME.charAt(0)}</Text>
-            </Pressable>
+        <View style={[styles.hero, { paddingTop: insets.top + 12 }]}>
+          {/* Same position and font as the Chat title so tabs line up. */}
+          <View style={styles.header}>
+            <Text style={styles.title}>Home</Text>
             <Text style={styles.greeting}>{greeting(now)}, {USER_NAME}</Text>
           </View>
 
           <View style={styles.heroBody}>
-            <BodyMap texts={today.map(bodyText)} size={HERO_MAP} />
-            <Text style={styles.heroLabel}>Today · {now.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</Text>
-            <Text style={styles.heroNumber}>{today.length}</Text>
-            <Text style={styles.heroCaption}>{today.length === 1 ? 'symptom logged' : 'symptoms logged'}</Text>
+            <View style={[styles.halo, styles.haloOuter]}>
+              <View style={[styles.halo, styles.haloMiddle]}>
+                <View style={[styles.halo, styles.haloInner]}>
+                  <BodyMap texts={today.map(bodyText)} size={HERO_MAP} />
+                </View>
+              </View>
+            </View>
+            <Text style={styles.heroStat}>
+              <Text style={styles.heroStatBold}>{today.length} {today.length === 1 ? 'symptom' : 'symptoms'}</Text>
+              <Text style={styles.heroStatMuted}> today</Text>
+            </Text>
           </View>
 
           <View style={styles.actions}>
@@ -152,7 +157,7 @@ export function HomeScreen() {
               <QuickAction key={action.label} action={action} />
             ))}
           </View>
-        </LinearGradient>
+        </View>
 
         <View style={styles.cards}>
           <Card title={`This week · ${weekTotal}`} onMore={() => router.push('/symptoms')}>
@@ -228,16 +233,19 @@ const DOT = 30;
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.surface },
-  hero: { paddingHorizontal: 20, paddingBottom: 28 },
-  topBar: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  avatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontSize: 16, fontWeight: '700', color: colors.text },
-  greeting: { fontSize: 22, fontFamily: fonts.displayBold, color: colors.text },
-  heroBody: { alignItems: 'center', marginTop: 20 },
-  heroLabel: { fontSize: 14, fontWeight: '600', color: colors.text, opacity: 0.6, marginTop: 12 },
-  heroNumber: { fontSize: 64, lineHeight: 70, fontWeight: '700', color: colors.text, fontVariant: ['tabular-nums'] },
-  heroCaption: { fontSize: 15, color: colors.text, opacity: 0.7 },
-  actions: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 24 },
+  hero: { paddingBottom: 28, backgroundColor: colors.background },
+  header: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingHorizontal: 20 },
+  title: { fontSize: 40, fontFamily: fonts.display, color: colors.text },
+  greeting: { fontSize: 15, fontWeight: '500', color: colors.textMuted },
+  heroBody: { alignItems: 'center', marginTop: 16 },
+  halo: { alignItems: 'center', justifyContent: 'center', borderRadius: 999 },
+  haloOuter: { width: 230, height: 230, backgroundColor: colors.accentSoft, opacity: 1 },
+  haloMiddle: { width: 186, height: 186, backgroundColor: '#FDD3FD' },
+  haloInner: { width: 146, height: 146, backgroundColor: colors.accent },
+  heroStat: { fontSize: 17, marginTop: 12 },
+  heroStatBold: { fontWeight: '700', color: colors.text },
+  heroStatMuted: { color: colors.textMuted },
+  actions: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 24, paddingHorizontal: 20 },
   action: { alignItems: 'center', gap: 6, width: 80 },
   actionDisc: { width: ACTION_SIZE, height: ACTION_SIZE, borderRadius: ACTION_SIZE / 2, alignItems: 'center', justifyContent: 'center' },
   actionFallback: { backgroundColor: 'rgba(255,255,255,0.7)' },
