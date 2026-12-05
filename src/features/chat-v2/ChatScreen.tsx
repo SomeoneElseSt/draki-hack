@@ -13,7 +13,7 @@ import { useKeyboardHeight } from '../../lib/useKeyboardHeight';
 import { colors, radius, TAB_BAR_CLEARANCE, fonts } from '../../theme';
 import { ThreadsDrawer } from './ThreadsDrawer';
 import { Thread, Turn, newThreadId, useThreads } from './threads';
-import { TypingDots } from './TypingDots';
+import { Heartbeat } from './Heartbeat';
 
 // Space between the composer and the top of the keyboard.
 const KEYBOARD_GAP = 8;
@@ -101,7 +101,7 @@ export function ChatScreen() {
               </View>
             </View>
           }
-          ListFooterComponent={thinking ? <TypingDots /> : undefined}
+          ListFooterComponent={thinking ? <Heartbeat /> : undefined}
         />
         <GlassView glassEffectStyle="regular" isInteractive style={[styles.composer, !GLASS && styles.composerFallback, { marginBottom: composerBottom }]}>
           <MicButton state={dictation.state} onPress={dictation.toggle} />
