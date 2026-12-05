@@ -13,14 +13,15 @@ import { WeekStrip } from './WeekStrip';
 export function SymptomsScreen() {
   const [symptoms, setSymptoms] = useState<Symptom[]>([]);
   const [selected, setSelected] = useState(() => new Date());
-  const [loading, setLoading] = useState(false);
+  // Only a user pull shows the spinner; refetching on tab focus is silent so the list doesn't jump.
+  const [refreshing, setRefreshing] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<'month' | 'day'>('day');
 
   const load = useCallback(async () => {
-    setLoading(true);
     const result = await listSymptoms();
-    setLoading(false);
+    setLoaded(true);
     if (!result.ok) {
       setError(result.error);
       return;
@@ -34,6 +35,13 @@ export function SymptomsScreen() {
     useCallback(() => {
       load();
     }, [load]),
+  );
+
+  const pullToRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await load();
+    setRefreshing(false);
+  }, [load]
   );
 
   const byDay = useMemo(() => {
@@ -85,9 +93,9 @@ export function SymptomsScreen() {
         ItemSeparatorComponent={() => <View style={styles.gap} />}
         contentContainerStyle={styles.list}
         contentInsetAdjustmentBehavior="automatic"
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={colors.accentStrong} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={pullToRefresh} tintColor={colors.accentStrong} />}
         ListEmptyComponent={
-          <Text style={styles.empty}>{error ?? (loading ? '' : 'Nothing logged this day.')}</Text>
+          <Text style={styles.empty}>{error ?? (loaded ? 'Nothing logged this day.' : '')}</Text>
         }
       />
     </SafeAreaView>
