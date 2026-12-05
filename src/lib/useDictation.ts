@@ -1,14 +1,30 @@
 import {
-  RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder, useAudioRecorderState,
+  AudioQuality, IOSOutputFormat, RecordingOptions, RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder, useAudioRecorderState,
 } from 'expo-audio';
 import { useState } from 'react';
 import { transcribe } from './api';
+
+// TrustedRouter's transcription rejects M4A ("unsupported audio format") but accepts WAV, so record 16 kHz mono PCM.
+const SPEECH_WAV: RecordingOptions = {
+  ...RecordingPresets.HIGH_QUALITY,
+  extension: '.wav',
+  sampleRate: 16000,
+  numberOfChannels: 1,
+  bitRate: 256000,
+  ios: {
+    outputFormat: IOSOutputFormat.LINEARPCM,
+    audioQuality: AudioQuality.MEDIUM,
+    linearPCMBitDepth: 16,
+    linearPCMIsBigEndian: false,
+    linearPCMIsFloat: false,
+  },
+};
 
 export type DictationState = 'idle' | 'recording' | 'transcribing';
 
 // Tap to start, tap again to stop: the recording is transcribed by the E2EE model and handed back as text.
 export function useDictation(onText: (text: string) => void) {
-  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  const recorder = useAudioRecorder(SPEECH_WAV);
   const recorderState = useAudioRecorderState(recorder);
   const [transcribing, setTranscribing] = useState(false);
   const [error, setError] = useState<string | null>(null);

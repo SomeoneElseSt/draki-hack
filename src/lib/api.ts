@@ -78,7 +78,7 @@ export function sendChat(messages: ChatMessage[]): Promise<ApiResult<{ reply: st
 // Transcription only: the caller decides whether the text becomes a log.
 export function transcribe(fileUri: string): Promise<ApiResult<{ text: string }>> {
   const form = new FormData();
-  form.append('file', { uri: fileUri, name: 'voice.m4a', type: 'audio/m4a' } as unknown as Blob);
+  form.append('file', { uri: fileUri, name: 'voice.wav', type: 'audio/wav' } as unknown as Blob);
   return request('/transcribe', { method: 'POST', body: form });
 }
 
