@@ -9,8 +9,8 @@ import { SymptomPill } from '../symptoms/SymptomPill';
 import { PossibilityCard } from './PossibilityCard';
 
 const RECENT_COUNT = 4;
-// Home's scroll content runs under the floating tab bar, so lift the button above it.
-const TAB_BAR_CLEARANCE = 64;
+// Measured on device: 64 left a ~52pt gap; 22 sits the button ~10pt above the floating tab bar.
+const TAB_BAR_CLEARANCE = 22;
 
 export function HomeScreen() {
   const insets = useSafeAreaInsets();
