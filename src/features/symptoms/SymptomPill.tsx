@@ -2,11 +2,11 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Symptom, symptomTitle } from '../../lib/api';
 import { timeLabel } from '../../lib/dates';
 import { colors, radius } from '../../theme';
-import { BodyMap } from './BodyMap';
+import { BodyMap, sideFor } from './BodyMap';
 
 export function SymptomPill({ symptom }: { symptom: Symptom }) {
   const bodyText = [symptom.structured?.bodyArea, symptom.structured?.symptom, symptom.text].filter(Boolean).join(' ');
-  const details = symptom.structured?.bodyArea;
+  const details = withSide(symptom.structured?.bodyArea, symptom.text);
 
   return (
     <View style={styles.pill}>
@@ -22,6 +22,14 @@ export function SymptomPill({ symptom }: { symptom: Symptom }) {
       </View>
     </View>
   );
+}
+
+// The structured body area sometimes drops the side the user mentioned ("knee" for "my left knee").
+function withSide(bodyArea: string | null | undefined, text: string): string | null {
+  if (!bodyArea) return null;
+  const side = sideFor(text);
+  if (!side || sideFor(bodyArea)) return bodyArea;
+  return `${side} ${bodyArea}`;
 }
 
 function capitalize(text: string): string {

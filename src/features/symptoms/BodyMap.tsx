@@ -15,6 +15,15 @@ const REGION_KEYWORDS: [Region, string[]][] = [
   ['upperLegs', ['thigh', 'leg', 'hamstring', 'quad']],
 ];
 
+export type Side = 'left' | 'right' | null;
+
+export function sideFor(text: string): Side {
+  const lower = text.toLowerCase();
+  if (/\bleft\b/.test(lower)) return 'left';
+  if (/\bright\b/.test(lower)) return 'right';
+  return null;
+}
+
 export function regionFor(text: string): Region | null {
   const lower = text.toLowerCase();
   const match = REGION_KEYWORDS.find(([, words]) => words.some((word) => lower.includes(word)));
@@ -26,7 +35,12 @@ type Props = { text: string; size: number };
 // Front-facing figure; the region the symptom names is filled in the strong accent.
 export function BodyMap({ text, size }: Props) {
   const region = regionFor(text);
-  const fill = (part: Region) => (part === region ? colors.accentStrong : 'rgba(255,255,255,0.85)');
+  const side = sideFor(text);
+  // The figure faces the viewer, so the person's left limb is drawn on the viewer's right.
+  const fill = (part: Region, limbSide: Side = null) => {
+    const sideMatches = !side || !limbSide || side === limbSide;
+    return part === region && sideMatches ? colors.accentStrong : 'rgba(255,255,255,0.85)';
+  };
 
   return (
     <Svg width={size} height={size} viewBox="-12 -2 64 84">
@@ -35,12 +49,12 @@ export function BodyMap({ text, size }: Props) {
       <Rect x={11.5} y={18} width={17} height={12} rx={4} fill={fill('chest')} />
       <Rect x={12} y={30.5} width={16} height={10} rx={2} fill={fill('abdomen')} />
       <Rect x={12} y={41} width={16} height={6} rx={2.5} fill={fill('pelvis')} />
-      <Rect x={5.5} y={18.5} width={5} height={24} rx={2.5} fill={fill('arms')} />
-      <Rect x={29.5} y={18.5} width={5} height={24} rx={2.5} fill={fill('arms')} />
-      <Rect x={12.5} y={47.5} width={6.5} height={13} rx={3} fill={fill('upperLegs')} />
-      <Rect x={21} y={47.5} width={6.5} height={13} rx={3} fill={fill('upperLegs')} />
-      <Rect x={12.5} y={61} width={6.5} height={17} rx={3} fill={fill('lowerLegs')} />
-      <Rect x={21} y={61} width={6.5} height={17} rx={3} fill={fill('lowerLegs')} />
+      <Rect x={5.5} y={18.5} width={5} height={24} rx={2.5} fill={fill('arms', 'right')} />
+      <Rect x={29.5} y={18.5} width={5} height={24} rx={2.5} fill={fill('arms', 'left')} />
+      <Rect x={12.5} y={47.5} width={6.5} height={13} rx={3} fill={fill('upperLegs', 'right')} />
+      <Rect x={21} y={47.5} width={6.5} height={13} rx={3} fill={fill('upperLegs', 'left')} />
+      <Rect x={12.5} y={61} width={6.5} height={17} rx={3} fill={fill('lowerLegs', 'right')} />
+      <Rect x={21} y={61} width={6.5} height={17} rx={3} fill={fill('lowerLegs', 'left')} />
     </Svg>
   );
 }
