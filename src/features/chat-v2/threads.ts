@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useState } from 'react';
 import { ChatMessage, Symptom } from '../../lib/api';
 
-export type Turn = ChatMessage & { id: string; logged?: Symptom | null; failed?: boolean };
+export type Turn = ChatMessage & { id: string; at?: string; logged?: Symptom | null; failed?: boolean };
 
 export type Thread = { id: string; title: string; updatedAt: string; turns: Turn[] };
 

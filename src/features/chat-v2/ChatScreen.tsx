@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import * as Clipboard from 'expo-clipboard';
 import { Image } from 'expo-image';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,6 +15,8 @@ import { colors, radius, TAB_BAR_CLEARANCE, fonts } from '../../theme';
 import { ThreadsDrawer } from './ThreadsDrawer';
 import { Thread, Turn, newThreadId, useThreads } from './threads';
 import { Heartbeat } from './Heartbeat';
+import { StreamedText } from './StreamedText';
+import { timeLabel } from '../../lib/dates';
 
 // Space between the composer and the top of the keyboard.
 const KEYBOARD_GAP = 8;
@@ -30,6 +33,8 @@ export function ChatScreen() {
   const [thinking, setThinking] = useState(false);
   const [threadId, setThreadId] = useState(newThreadId);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [streamingId, setStreamingId] = useState<string | null>(null);
+  const finishStreaming = useCallback(() => setStreamingId(null), []);
   const { threads, saveThread } = useThreads();
 
   useEffect(() => {
@@ -53,7 +58,7 @@ export function ChatScreen() {
     const content = (text ?? draft).trim();
     if (!content || thinking) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    const userTurn: Turn = { id: `u${Date.now()}`, role: 'user', content };
+    const userTurn: Turn = { id: `u${Date.now()}`, role: 'user', content, at: new Date().toISOString() };
     const thread = [...turns, userTurn];
     setTurns(thread);
     setDraft('');
@@ -61,9 +66,11 @@ export function ChatScreen() {
 
     const result = await sendChat(thread.filter((turn) => !turn.failed).map(({ role, content: text }) => ({ role, content: text })));
     setThinking(false);
+    const at = new Date().toISOString();
     const reply: Turn = result.ok
-      ? { id: `a${Date.now()}`, role: 'assistant', content: result.data.reply, logged: result.data.logged }
-      : { id: `a${Date.now()}`, role: 'assistant', content: result.error, failed: true };
+      ? { id: `a${Date.now()}`, role: 'assistant', content: result.data.reply, logged: result.data.logged, at }
+      : { id: `a${Date.now()}`, role: 'assistant', content: result.error, failed: true, at };
+    if (result.ok) setStreamingId(reply.id);
     setTurns((current) => [...current, reply]);
   }
 
@@ -85,7 +92,7 @@ export function ChatScreen() {
           ref={listRef}
           data={turns}
           keyExtractor={(turn) => turn.id}
-          renderItem={({ item }) => <Bubble turn={item} />}
+          renderItem={({ item }) => <Bubble turn={item} streaming={item.id === streamingId} onStreamed={finishStreaming} />}
           contentContainerStyle={styles.thread}
           onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
           keyboardDismissMode="interactive"
@@ -131,7 +138,25 @@ export function ChatScreen() {
   );
 }
 
-function Bubble({ turn }: { turn: Turn }) {
+function CopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <Pressable
+      accessibilityLabel="Copy"
+      hitSlop={10}
+      onPress={async () => {
+        await Clipboard.setStringAsync(text);
+        Haptics.selectionAsync();
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
+      }}
+    >
+      <Ionicons name={copied ? 'checkmark' : 'copy-outline'} size={16} color={colors.textMuted} />
+    </Pressable>
+  );
+}
+
+function Bubble({ turn, streaming, onStreamed }: { turn: Turn; streaming: boolean; onStreamed: () => void }) {
   if (turn.role === 'user') {
     return (
       <View style={styles.userBubble}>
@@ -147,7 +172,17 @@ function Bubble({ turn }: { turn: Turn }) {
           <Text style={styles.loggedText}>Logged {symptomTitle(turn.logged).toLowerCase()}</Text>
         </View>
       ) : null}
-      <Text style={[styles.assistantText, turn.failed && styles.failedText]}>{turn.content}</Text>
+      {streaming ? (
+        <StreamedText text={turn.content} style={styles.assistantText} onDone={onStreamed} />
+      ) : (
+        <Text style={[styles.assistantText, turn.failed && styles.failedText]}>{turn.content}</Text>
+      )}
+      {!streaming && !turn.failed ? (
+        <View style={styles.actions}>
+          <CopyButton text={turn.content} />
+          {turn.at ? <Text style={styles.time}>{timeLabel(turn.at)}</Text> : null}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -177,6 +212,8 @@ const styles = StyleSheet.create({
   userText: { fontSize: 16, lineHeight: 22, color: colors.text },
   assistant: { alignSelf: 'flex-start', maxWidth: '92%', gap: 6 },
   assistantText: { fontSize: 16, lineHeight: 23, color: colors.text },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 2 },
+  time: { fontSize: 12, color: colors.textMuted, fontVariant: ['tabular-nums'] },
   failedText: { color: '#C0392B' },
   loggedChip: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', backgroundColor: colors.accentSoft, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 5 },
   loggedText: { fontSize: 13, fontWeight: '600', color: colors.text },
