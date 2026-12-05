@@ -13,7 +13,6 @@ export function FormatCard({ formatKey, recommended, busy, onShare }: Props) {
         <Text style={styles.name}>{format.name}</Text>
         <View style={styles.badge}><Text style={styles.badgeText}>{format.ext}</Text></View>
       </View>
-      <Text style={styles.plain}>{format.plain}</Text>
       <Pressable
         disabled={busy}
         onPress={onShare}
@@ -33,7 +32,6 @@ const styles = StyleSheet.create({
   name: { fontSize: 17, fontWeight: '800', color: colors.text },
   badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, backgroundColor: 'rgba(0,0,0,0.06)' },
   badgeText: { fontSize: 11, fontWeight: '700', color: colors.textMuted, letterSpacing: 0.3 },
-  plain: { fontSize: 14, lineHeight: 20, color: colors.textMuted },
   button: {
     marginTop: 4, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center',
     paddingVertical: 11, borderRadius: radius.pill, backgroundColor: 'rgba(0,0,0,0.06)',

@@ -15,10 +15,6 @@ export function PrivacyScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="automatic">
-      <Text style={styles.lead}>
-        Every model call runs on end-to-end encrypted inference. Web searches use generic phrases only, never your
-        log, name or dates.
-      </Text>
       <Row label="Inference" value="End-to-end encrypted (TrustedRouter E2EE)" />
       <Row label="Chat & logging model" value={health?.chatModel ?? '—'} />
       <Row label="Transcription model" value={health?.transcribeModel ?? '—'} />
@@ -38,8 +34,7 @@ function Row({ label, value, last }: { label: string; value: string; last?: bool
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 20, paddingBottom: 120 },
-  lead: { fontSize: 15, lineHeight: 21, color: colors.textMuted, marginTop: 8, marginBottom: 12 },
+  content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 120 },
   row: { paddingVertical: 16, gap: 4 },
   divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
   label: { fontSize: 13, color: colors.textMuted },

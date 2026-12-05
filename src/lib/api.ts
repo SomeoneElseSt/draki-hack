@@ -62,3 +62,20 @@ export function createSymptom(text: string, severity: number | null): Promise<Ap
     body: JSON.stringify({ text, source: 'app', ...(severity ? { severity } : {}) }),
   });
 }
+
+export type ChatMessage = { role: 'user' | 'assistant'; content: string };
+
+export function sendChat(messages: ChatMessage[]): Promise<ApiResult<{ reply: string; logged: Symptom | null }>> {
+  return request('/chat', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ messages }),
+  });
+}
+
+// Transcription only: the caller decides whether the text becomes a log.
+export function transcribe(fileUri: string): Promise<ApiResult<{ text: string }>> {
+  const form = new FormData();
+  form.append('file', { uri: fileUri, name: 'voice.m4a', type: 'audio/m4a' } as unknown as Blob);
+  return request('/transcribe', { method: 'POST', body: form });
+}

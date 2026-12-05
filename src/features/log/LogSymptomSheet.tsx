@@ -1,77 +1,132 @@
+import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { createSymptom } from '../../lib/api';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { MicButton } from '../../components/MicButton';
+import { PulseOrb } from '../../components/PulseOrb';
+import { Symptom, createSymptom, symptomSeverity, symptomTitle } from '../../lib/api';
+import { useDictation } from '../../lib/useDictation';
 import { colors, radius } from '../../theme';
 
-const SEVERITY_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+type Phase = { kind: 'compose' } | { kind: 'saving' } | { kind: 'done'; symptom: Symptom };
 
-// Placeholder logger until the full design lands: free text plus optional severity.
 export function LogSymptomSheet() {
+  const [phase, setPhase] = useState<Phase>({ kind: 'compose' });
   const [text, setText] = useState('');
-  const [severity, setSeverity] = useState<number | null>(null);
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const dictation = useDictation((spoken) => setText((current) => (current ? `${current} ${spoken}` : spoken)));
 
-  async function save() {
-    if (!text.trim()) return;
-    setSaving(true);
-    const result = await createSymptom(text.trim(), severity);
-    setSaving(false);
-    if (!result.ok) return setError(result.error);
+  async function submit() {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    setError(null);
+    setPhase({ kind: 'saving' });
+    const result = await createSymptom(trimmed, null);
+    if (!result.ok) {
+      setError(result.error);
+      return setPhase({ kind: 'compose' });
+    }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    router.back();
+    setPhase({ kind: 'done', symptom: result.data });
   }
+
+  if (phase.kind === 'saving') {
+    return (
+      <View style={[styles.sheet, styles.center]}>
+        <PulseOrb />
+        <Text style={styles.status}>Making sense of it…</Text>
+      </View>
+    );
+  }
+
+  if (phase.kind === 'done') return <Confirmation symptom={phase.symptom} />;
+
+  const canSubmit = text.trim().length > 0 && dictation.state === 'idle';
 
   return (
     <View style={styles.sheet}>
-      <Text style={styles.title}>Log symptom</Text>
+      <Text style={styles.title}>How are you feeling?</Text>
       <TextInput
         style={styles.input}
-        placeholder="What's going on? e.g. coughing with phlegm since Monday"
+        placeholder={dictation.state === 'recording' ? 'Listening…' : 'e.g. coughing with phlegm since Monday, worse at night'}
         placeholderTextColor={colors.textMuted}
         value={text}
         onChangeText={setText}
         multiline
         autoFocus
       />
-      <Text style={styles.label}>How bad is it? (optional)</Text>
-      <View style={styles.levels}>
-        {SEVERITY_LEVELS.map((level) => (
-          <Pressable
-            key={level}
-            onPress={() => {
-              Haptics.selectionAsync();
-              setSeverity(severity === level ? null : level);
-            }}
-            style={[styles.level, severity === level && styles.levelOn]}
-          >
-            <Text style={styles.levelText}>{level}</Text>
-          </Pressable>
-        ))}
+      {error || dictation.error ? <Text style={styles.error}>{error ?? dictation.error}</Text> : null}
+      <View style={styles.actions}>
+        <MicButton state={dictation.state} onPress={dictation.toggle} />
+        <Pressable
+          accessibilityLabel="Log symptom"
+          disabled={!canSubmit}
+          onPress={submit}
+          style={[styles.send, !canSubmit && styles.sendDisabled]}
+        >
+          <Ionicons name="arrow-up" size={24} color={colors.background} />
+        </Pressable>
       </View>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-      <Pressable disabled={saving || !text.trim()} onPress={save} style={[styles.save, (saving || !text.trim()) && styles.saveDisabled]}>
-        <Text style={styles.saveText}>{saving ? 'Saving…' : 'Log it'}</Text>
+    </View>
+  );
+}
+
+function Confirmation({ symptom }: { symptom: Symptom }) {
+  const pop = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.spring(pop, { toValue: 1, friction: 5, tension: 120, useNativeDriver: true }).start();
+  }, [pop]);
+
+  const severity = symptomSeverity(symptom);
+  const details = [symptom.structured?.bodyArea, symptom.structured?.duration, severity ? `${severity}/10` : null].filter(Boolean);
+
+  return (
+    <View style={[styles.sheet, styles.center]}>
+      <Animated.View style={[styles.check, { transform: [{ scale: pop }] }]}>
+        <Ionicons name="checkmark" size={44} color={colors.text} />
+      </Animated.View>
+      <Text style={styles.title}>Logged</Text>
+      <Animated.View
+        style={[
+          styles.card,
+          { opacity: pop, transform: [{ translateY: pop.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }] },
+        ]}
+      >
+        <Text style={styles.cardTitle}>{capitalize(symptomTitle(symptom))}</Text>
+        {details.length ? <Text style={styles.cardDetails}>{details.join(' · ')}</Text> : null}
+        {symptom.structured?.summary ? <Text style={styles.cardSummary}>{symptom.structured.summary}</Text> : null}
+      </Animated.View>
+      <Pressable style={styles.done} onPress={() => router.back()}>
+        <Text style={styles.doneText}>Done</Text>
       </Pressable>
     </View>
   );
 }
 
-const LEVEL_SIZE = 30;
+function capitalize(value: string): string {
+  return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
+const SEND_SIZE = 48;
+const CHECK_SIZE = 84;
 
 const styles = StyleSheet.create({
-  sheet: { flex: 1, padding: 20, paddingTop: 28, backgroundColor: colors.background, gap: 14 },
-  title: { fontSize: 22, fontWeight: '800', color: colors.text },
-  input: { minHeight: 90, fontSize: 17, color: colors.text, backgroundColor: colors.surface, borderRadius: radius.card, padding: 14, textAlignVertical: 'top' },
-  label: { fontSize: 13, fontWeight: '600', color: colors.textMuted },
-  levels: { flexDirection: 'row', justifyContent: 'space-between' },
-  level: { width: LEVEL_SIZE, height: LEVEL_SIZE, borderRadius: LEVEL_SIZE / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
-  levelOn: { backgroundColor: colors.accent },
-  levelText: { fontSize: 13, fontWeight: '700', color: colors.text },
+  sheet: { flex: 1, padding: 24, paddingTop: 32, backgroundColor: colors.background, gap: 12 },
+  center: { alignItems: 'center', justifyContent: 'center' },
+  title: { fontSize: 26, fontWeight: '800', color: colors.text },
+  input: { minHeight: 120, fontSize: 19, lineHeight: 26, color: colors.text, textAlignVertical: 'top', paddingVertical: 8 },
   error: { color: '#C0392B', fontSize: 14 },
-  save: { backgroundColor: colors.accent, borderRadius: radius.pill, paddingVertical: 15, alignItems: 'center' },
-  saveDisabled: { opacity: 0.5 },
-  saveText: { fontSize: 17, fontWeight: '700', color: colors.text },
+  actions: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  send: { width: SEND_SIZE, height: SEND_SIZE, borderRadius: SEND_SIZE / 2, backgroundColor: colors.text, alignItems: 'center', justifyContent: 'center' },
+  sendDisabled: { opacity: 0.2 },
+  status: { fontSize: 17, fontWeight: '600', color: colors.text },
+  check: { width: CHECK_SIZE, height: CHECK_SIZE, borderRadius: CHECK_SIZE / 2, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
+  card: { alignSelf: 'stretch', backgroundColor: colors.accentSoft, borderRadius: radius.card, padding: 18, gap: 4 },
+  cardTitle: { fontSize: 18, fontWeight: '800', color: colors.text },
+  cardDetails: { fontSize: 14, fontWeight: '600', color: colors.textMuted },
+  cardSummary: { fontSize: 15, lineHeight: 21, color: colors.text, marginTop: 4 },
+  done: { marginTop: 8, paddingHorizontal: 40, paddingVertical: 14, borderRadius: radius.pill, backgroundColor: colors.text },
+  doneText: { fontSize: 16, fontWeight: '700', color: colors.background },
 });

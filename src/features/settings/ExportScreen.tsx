@@ -43,10 +43,6 @@ export function ExportScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="automatic">
-        <Text style={styles.sectionHint}>
-          Answer two questions and we'll pick the right format. Files are built on this phone from your {symptoms.length} logged symptom{symptoms.length === 1 ? '' : 's'}.
-        </Text>
-
         <View style={styles.panel}>
           <ChoiceRow question="Who is it for?" options={RECIPIENT_OPTIONS} value={answers.recipient} onChange={(v) => answer('recipient', v)} />
           {answers.recipient === 'me' ? (
@@ -88,8 +84,7 @@ export function ExportScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 20, paddingBottom: 120 },
-  sectionHint: { fontSize: 15, lineHeight: 21, color: colors.textMuted, marginTop: 8, marginBottom: 6 },
+  content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 120 },
   panel: { backgroundColor: colors.background, borderRadius: radius.card, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, padding: 16, gap: 18, marginTop: 10 },
   label: { fontSize: 13, fontWeight: '700', color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: 22, marginBottom: 10 },
   cards: { gap: 12 },
