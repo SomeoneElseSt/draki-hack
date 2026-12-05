@@ -5,7 +5,7 @@ import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { randomUUID } from "node:crypto";
 import { DB_PATH } from "./config.ts";
-import type { Enrichment, StructuredSymptom, Symptom, SymptomEnrichment, SymptomSource, Visit, VisitListItem, Vitals, VitalsInput, VitalsSource } from "./types.ts";
+import type { Enrichment, StructuredSymptom, Symptom, SymptomEnrichment, SymptomSource, Visit, VisitListItem, VisitTurn, Vitals, VitalsInput, VitalsSource } from "./types.ts";
 
 if (DB_PATH !== ":memory:") mkdirSync(dirname(DB_PATH), { recursive: true });
 const db = new DatabaseSync(DB_PATH);
@@ -49,6 +49,11 @@ db.exec(`
     updated_at TEXT NOT NULL
   );
 `);
+
+// Speaker turns were added after visits; older databases get the column, NULL for existing rows.
+if (!(db.prepare("PRAGMA table_info(visits)").all() as { name: string }[]).some((c) => c.name === "turns")) {
+  db.exec("ALTER TABLE visits ADD COLUMN turns TEXT");
+}
 
 type Row = {
   id: string;
@@ -200,7 +205,18 @@ type VisitRow = {
   title: string;
   summary: string;
   transcript: string;
+  turns: string | null;
 };
+
+function parseTurns(raw: string | null): VisitTurn[] {
+  if (!raw) return [];
+  try {
+    const turns = JSON.parse(raw);
+    return Array.isArray(turns) ? turns : [];
+  } catch {
+    return [];
+  }
+}
 
 function visitFromRow(r: VisitRow): Visit {
   return {
@@ -211,14 +227,15 @@ function visitFromRow(r: VisitRow): Visit {
     title: r.title,
     summary: r.summary,
     transcript: r.transcript,
+    turns: parseTurns(r.turns),
   };
 }
 
 export function insertVisit(input: Omit<Visit, "id" | "createdAt">): Visit {
   const id = randomUUID();
   db.prepare(
-    "INSERT INTO visits (id, at, created_at, duration_seconds, title, summary, transcript) VALUES (?, ?, ?, ?, ?, ?, ?)",
-  ).run(id, input.at, new Date().toISOString(), input.durationSeconds, input.title, input.summary, input.transcript);
+    "INSERT INTO visits (id, at, created_at, duration_seconds, title, summary, transcript, turns) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+  ).run(id, input.at, new Date().toISOString(), input.durationSeconds, input.title, input.summary, input.transcript, JSON.stringify(input.turns));
   return getVisit(id)!;
 }
 
@@ -231,7 +248,7 @@ export function getVisit(id: string): Visit | undefined {
 export function listVisits(limit = 50): VisitListItem[] {
   const rows = db
     .prepare("SELECT id, at, created_at, duration_seconds, title, summary FROM visits ORDER BY at DESC, created_at DESC LIMIT ?")
-    .all(limit) as Omit<VisitRow, "transcript">[];
+    .all(limit) as Omit<VisitRow, "transcript" | "turns">[];
   return rows.map((r) => ({
     id: r.id,
     at: r.at,

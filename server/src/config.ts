@@ -34,6 +34,8 @@ export const MAX_VISIT_BYTES = 150 * 1024 * 1024;
 export const VISIT_CHUNK_SECONDS = 180;
 /** Transcription requests in flight at once for one visit. */
 export const VISIT_TRANSCRIBE_CONCURRENCY = 2;
+/** Transcript characters per speaker-labelling request (about 20 minutes of speech). */
+export const VISIT_DIARIZE_WINDOW_CHARS = 16_000;
 
 /**
  * Max characters of symptom history sent with a chat request (roughly 4 chars per token).

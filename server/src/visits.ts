@@ -6,9 +6,10 @@ import {
   VISIT_TRANSCRIBE_CONCURRENCY,
 } from "./config.ts";
 import { insertVisit } from "./db.ts";
+import { diarizeTranscript } from "./diarize.ts";
 import { formatLocal } from "./time.ts";
 import { chatJSON, transcribe, TrustedRouterError } from "./trustedrouter.ts";
-import type { Visit, VisitListItem } from "./types.ts";
+import type { Visit, VisitListItem, VisitTurn } from "./types.ts";
 import { z } from "zod";
 import { BYTES_PER_SECOND, extractPcm, pcmToWavBlob, splitPcm } from "./wav.ts";
 
@@ -140,10 +141,22 @@ export async function summarizeTranscript(transcript: string): Promise<{ title: 
   return { title: cleanTitle(out.title), summary };
 }
 
-async function processRecording(pcm: Uint8Array): Promise<{ transcript: string; title: string; summary: string }> {
+/** Speaker turns are a bonus: if labelling fails the visit is still stored, with turns: []. */
+async function turnsOrEmpty(transcript: string): Promise<VisitTurn[]> {
+  try {
+    return await diarizeTranscript(transcript);
+  } catch (err) {
+    console.error("visit diarization failed:", err instanceof Error ? err.message : err);
+    return [];
+  }
+}
+
+async function processRecording(pcm: Uint8Array): Promise<{ transcript: string; title: string; summary: string; turns: VisitTurn[] }> {
   const transcript = await transcribePcm(pcm);
-  if (!transcript) return { transcript, title: "", summary: "" };
-  return { transcript, ...(await summarizeTranscript(transcript)) };
+  if (!transcript) return { transcript, title: "", summary: "", turns: [] };
+  // Summary and speaker labelling only need the transcript, so they run side by side.
+  const [summary, turns] = await Promise.all([summarizeTranscript(transcript), turnsOrEmpty(transcript)]);
+  return { transcript, ...summary, turns };
 }
 
 /** Transcribes and summarises the recording, then stores it. Model failures come back as a 502 result. */

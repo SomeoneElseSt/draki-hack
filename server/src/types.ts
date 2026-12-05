@@ -100,7 +100,15 @@ export type Visit = {
   summary: string;
   /** Full speech-to-text of the recording. */
   transcript: string;
+  /**
+   * The transcript split into speaker turns, in order, text verbatim. Speakers are "Person 1",
+   * "Person 2"… or "Doctor" and "You" when that is clear from the content. Empty for visits stored
+   * before diarization existed, or when labelling failed: show `transcript` then.
+   */
+  turns: VisitTurn[];
 };
 
-/** What GET /visits returns: the row without the (long) transcript. */
-export type VisitListItem = Omit<Visit, "transcript">;
+export type VisitTurn = { speaker: string; text: string };
+
+/** What GET /visits returns: the row without the (long) transcript and turns. */
+export type VisitListItem = Omit<Visit, "transcript" | "turns">;

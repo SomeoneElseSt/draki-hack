@@ -160,9 +160,11 @@ app.post("/transcribe", async (c) => {
 
 // POST /visits: a whole doctor's appointment. Multipart form with `file` (16 kHz mono 16-bit PCM WAV,
 // up to 150 MB) and optional `at` (ISO 8601 time of the visit). Transcribes in ~3 minute chunks, then
-// summarises with the E2EE chat model; takes about a minute per 10 minutes of audio. Returns 201 with
-// { id, at, createdAt, durationSeconds, title, summary, transcript }. 400 bad input, 413 too large,
-// 502 model failure ({ error }).
+// summarises with the E2EE chat model and splits it into speaker turns (in parallel); takes about a
+// minute per 10 minutes of audio. Returns 201 with { id, at, createdAt, durationSeconds, title, summary,
+// transcript, turns: [{ speaker, text }] }: speakers are "Person 1", "Person 2"… or "Doctor"/"You" when
+// clear from the content, text verbatim from the transcript; turns is [] if labelling failed.
+// 400 bad input, 413 too large, 502 model failure ({ error }).
 app.post("/visits", async (c) => {
   if (declaredSizeTooLarge(c.req.header("content-length"))) return c.json({ error: "recording is over 150 MB" }, 413);
   const form = await c.req.formData().catch(() => null);
@@ -174,12 +176,13 @@ app.post("/visits", async (c) => {
   return c.json(created.visit, 201);
 });
 
-// GET /visits?limit=50: { visits: [{ id, at, createdAt, durationSeconds, title, summary }] }, newest first, no transcript.
+// GET /visits?limit=50: { visits: [{ id, at, createdAt, durationSeconds, title, summary }] }, newest first, no transcript or turns.
 app.get("/visits", (c) => {
   const limit = Math.min(500, Math.max(1, Number(c.req.query("limit")) || 50));
   return c.json({ visits: listVisits(limit) });
 });
 
+// GET /visits/:id: the full visit including transcript and turns ([] for visits stored before diarization).
 app.get("/visits/:id", (c) => {
   const visit = getVisit(c.req.param("id"));
   return visit ? c.json(visit) : c.json({ error: "not found" }, 404);
