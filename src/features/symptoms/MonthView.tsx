@@ -187,7 +187,7 @@ const styles = StyleSheet.create({
   weekday: { textAlign: 'center', fontSize: 12, fontWeight: '600', color: colors.textMuted },
   list: { paddingHorizontal: SIDE_PADDING },
   month: { paddingTop: MONTH_PADDING_TOP, paddingBottom: MONTH_PADDING_BOTTOM },
-  monthTitle: { fontSize: 26, lineHeight: TITLE_LINE, fontFamily: fonts.display, color: colors.text, marginBottom: TITLE_GAP, marginLeft: 12 },
+  monthTitle: { fontSize: 20, lineHeight: TITLE_LINE, fontWeight: '700', color: colors.text, marginBottom: TITLE_GAP, marginLeft: 12 },
   monthTitleCurrent: { color: colors.accentStrong },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   cell: { alignItems: 'center', paddingVertical: CELL_PADDING, gap: CELL_GAP },

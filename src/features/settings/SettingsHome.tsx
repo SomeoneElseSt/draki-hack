@@ -43,9 +43,9 @@ export function SettingsHome() {
 const styles = StyleSheet.create({
   content: { paddingBottom: 120 },
   profile: { alignItems: 'center', gap: 16, paddingTop: 24, paddingBottom: 48 },
-  name: { fontSize: 36, fontFamily: fonts.display, color: colors.text },
+  name: { fontSize: 28, fontWeight: '700', color: colors.text },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 20, marginHorizontal: 20 },
   rowDivider: { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
   rowPressed: { opacity: 0.5 },
-  rowLabel: { fontSize: 22, fontFamily: fonts.display, color: colors.text },
+  rowLabel: { fontSize: 17, color: colors.text },
 });

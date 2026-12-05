@@ -40,5 +40,5 @@ const styles = StyleSheet.create({
   row: { paddingVertical: 16, gap: 4 },
   divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
   label: { fontSize: 13, color: colors.textMuted },
-  value: { fontSize: 20, fontFamily: fonts.display, color: colors.text },
+  value: { fontSize: 17, color: colors.text },
 });

@@ -146,7 +146,7 @@ const styles = StyleSheet.create({
   today: { flexDirection: 'row', alignItems: 'center', gap: 18, marginTop: 28 },
   map: { width: MAP_SIZE + 12, height: MAP_SIZE + 24, borderRadius: 20, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
   todayText: { flex: 1, gap: 4 },
-  todayCount: { fontSize: 24, lineHeight: 28, fontFamily: fonts.displayBold, color: colors.text, marginBottom: 2 },
+  todayCount: { fontSize: 20, lineHeight: 25, fontWeight: '700', color: colors.text, marginBottom: 2 },
   todayItem: { fontSize: 15, color: colors.textMuted },
   section: { marginTop: 36, gap: 14 },
   sectionTitle: { fontSize: 18, fontWeight: '700', color: colors.text },
@@ -160,7 +160,7 @@ const styles = StyleSheet.create({
   dayMedium: { backgroundColor: colors.accent },
   dayHeavy: { backgroundColor: colors.accentStrong },
   stats: { flexDirection: 'row', gap: 32 },
-  statValue: { fontSize: 24, fontFamily: fonts.displayBold, color: colors.text },
+  statValue: { fontSize: 22, fontWeight: '700', color: colors.text },
   statLabel: { fontSize: 13, color: colors.textMuted },
   fab: { position: 'absolute', right: 20 },
 });

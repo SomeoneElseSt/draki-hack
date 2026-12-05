@@ -38,7 +38,7 @@ const styles = StyleSheet.create({
   wrapper: { width: SIZE, height: SIZE },
   photo: { width: SIZE, height: SIZE, borderRadius: SIZE / 2 },
   placeholder: { backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
-  initial: { fontSize: 52, fontFamily: fonts.display, color: colors.text },
+  initial: { fontSize: 48, fontWeight: '600', color: colors.text },
   badge: {
     position: 'absolute', right: -2, bottom: -2, width: BADGE, height: BADGE, borderRadius: BADGE / 2,
     backgroundColor: colors.text, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: colors.background,

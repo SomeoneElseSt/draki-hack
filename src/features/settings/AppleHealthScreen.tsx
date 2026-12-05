@@ -66,7 +66,7 @@ const styles = StyleSheet.create({
   lead: { fontSize: 16, lineHeight: 23, color: colors.textMuted },
   stats: { flexDirection: 'row', gap: 32 },
   stat: { gap: 2 },
-  statValue: { fontSize: 24, fontFamily: fonts.displayBold, color: colors.text },
+  statValue: { fontSize: 22, fontWeight: '700', color: colors.text },
   statLabel: { fontSize: 12, color: colors.textMuted },
   button: {
     alignSelf: 'flex-start', paddingHorizontal: 26, height: 44, borderRadius: radius.pill, backgroundColor: colors.text,
