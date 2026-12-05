@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
@@ -30,12 +29,12 @@ export function CommunityCard({ symptomId }: { symptomId: string }) {
   return (
     <View style={styles.card}>
       <Text style={styles.title}>What do people say about this symptom?</Text>
-      <Text style={styles.subtitle}>See what people online with similar symptoms said about them</Text>
+      <Text style={styles.subtitle}>Posts from people with similar symptoms, summarized.</Text>
 
       {state.kind === 'searching' ? (
         <View style={styles.searching}>
           <Heartbeat />
-          <Text style={styles.searchingText}>Reading what people shared…</Text>
+          <Text style={styles.searchingText}>Searching</Text>
         </View>
       ) : null}
 
@@ -45,9 +44,7 @@ export function CommunityCard({ symptomId }: { symptomId: string }) {
           <View style={styles.sources}>
             {state.result.sources.map((source, index) => (
               <Pressable key={source.url} onPress={() => WebBrowser.openBrowserAsync(source.url)} style={({ pressed }) => [styles.source, pressed && styles.pressed]}>
-                <View style={styles.sourceNumber}>
-                  <Text style={styles.sourceNumberText}>{index + 1}</Text>
-                </View>
+                <Text style={styles.sourceNumberText}>{index + 1}.</Text>
                 <View style={styles.sourceBody}>
                   <Text style={styles.sourceTitle} numberOfLines={1}>{source.title}</Text>
                   <Text style={styles.sourceSite} numberOfLines={1}>{source.site}</Text>
@@ -62,7 +59,6 @@ export function CommunityCard({ symptomId }: { symptomId: string }) {
 
       {state.kind === 'idle' || state.kind === 'failed' ? (
         <Pressable onPress={search} style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
-          <Ionicons name="search" size={17} color={colors.background} />
           <Text style={styles.buttonText}>Search</Text>
         </Pressable>
       ) : null}
@@ -71,11 +67,11 @@ export function CommunityCard({ symptomId }: { symptomId: string }) {
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.accentSoft, borderRadius: 28, padding: 22, gap: 6 },
+  card: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.border, paddingTop: 24, gap: 6 },
   title: { fontSize: 24, lineHeight: 28, fontFamily: fonts.displayBold, color: colors.text },
   subtitle: { fontSize: 14, lineHeight: 19, color: colors.textMuted },
   button: {
-    marginTop: 14, height: 50, borderRadius: radius.pill, backgroundColor: colors.text,
+    marginTop: 14, alignSelf: 'flex-start', paddingHorizontal: 26, height: 44, borderRadius: radius.pill, backgroundColor: colors.text,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
   },
   buttonText: { fontSize: 16, fontWeight: '600', color: colors.background },
@@ -85,9 +81,8 @@ const styles = StyleSheet.create({
   result: { marginTop: 12, gap: 14 },
   summary: { fontSize: 16, lineHeight: 24, color: colors.text },
   sources: { gap: 8 },
-  source: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.background, borderRadius: 16, padding: 10 },
-  sourceNumber: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
-  sourceNumberText: { fontSize: 12, fontWeight: '700', color: colors.text },
+  source: { flexDirection: 'row', alignItems: 'baseline', gap: 8, paddingVertical: 4 },
+  sourceNumberText: { fontSize: 14, color: colors.textMuted, fontVariant: ['tabular-nums'] },
   sourceBody: { flex: 1 },
   sourceTitle: { fontSize: 14, fontWeight: '600', color: colors.text },
   sourceSite: { fontSize: 12, color: colors.textMuted },

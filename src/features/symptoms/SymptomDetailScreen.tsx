@@ -61,8 +61,8 @@ export function SymptomDetailScreen() {
       </View>
 
       <View style={styles.quote}>
-        <Text style={styles.quoteLabel}>In your words</Text>
-        <Text style={styles.quoteText}>“{symptom.text}”</Text>
+        <Text style={styles.factLabel}>In your words</Text>
+        <Text style={styles.quoteText}>{symptom.text}</Text>
       </View>
 
       <CommunityCard symptomId={symptom.id} />
@@ -76,12 +76,11 @@ const styles = StyleSheet.create({
   error: { margin: 20, marginTop: 120, fontSize: 15, color: colors.textMuted },
   title: { fontSize: 38, lineHeight: 44, fontFamily: fonts.displayBold, color: colors.text },
   top: { flexDirection: 'row', gap: 18, alignItems: 'flex-start' },
-  map: { width: MAP_SIZE + 16, height: MAP_SIZE + 36, borderRadius: 28, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  map: { width: MAP_SIZE + 16, height: MAP_SIZE + 36, borderRadius: 20, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
   facts: { flex: 1, gap: 10, paddingTop: 2 },
   fact: { gap: 1 },
-  factLabel: { fontSize: 12, fontWeight: '600', color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 0.5 },
+  factLabel: { fontSize: 13, color: colors.textMuted },
   factValue: { fontSize: 15, fontWeight: '600', color: colors.text },
-  quote: { borderLeftWidth: 3, borderLeftColor: colors.accent, paddingLeft: 14, gap: 4 },
-  quoteLabel: { fontSize: 12, fontWeight: '600', color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 0.5 },
+  quote: { gap: 4 },
   quoteText: { fontSize: 18, lineHeight: 26, fontFamily: fonts.display, color: colors.text },
 });
