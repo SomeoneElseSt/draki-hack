@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useRef } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { Animated, Easing, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { colors } from '../../theme';
 
 const HEART_SIZE = 22;
@@ -12,7 +12,8 @@ const beat = (value: Animated.Value, toValue: number, duration: number) =>
   Animated.timing(value, { toValue, duration, easing: Easing.out(Easing.quad), useNativeDriver: true });
 
 // Shown while the assistant is answering: a soft pink heart beating with a resting rhythm, each beat sending out a fading ring.
-export function Heartbeat() {
+export function Heartbeat({ size = HEART_SIZE, style }: { size?: number; style?: StyleProp<ViewStyle> }) {
+  const ringSize = size * (RING_SIZE / HEART_SIZE);
   const scale = useRef(new Animated.Value(1)).current;
   const ring = useRef(new Animated.Value(0)).current;
 
@@ -46,16 +47,16 @@ export function Heartbeat() {
   };
 
   return (
-    <View style={styles.wrap} accessibilityLabel="Thinking">
-      <Animated.View style={[styles.ring, ringStyle]} />
+    <View style={[styles.wrap, { width: ringSize, height: ringSize }, style]} accessibilityLabel="Thinking">
+      <Animated.View style={[styles.ring, { width: ringSize, height: ringSize, borderRadius: ringSize / 2 }, ringStyle]} />
       <Animated.View style={{ transform: [{ scale }] }}>
-        <Ionicons name="heart" size={HEART_SIZE} color={colors.accentStrong} />
+        <Ionicons name="heart" size={size} color={colors.accentStrong} />
       </Animated.View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { width: RING_SIZE, height: RING_SIZE, alignItems: 'center', justifyContent: 'center', marginLeft: 6, marginTop: 4 },
-  ring: { position: 'absolute', width: RING_SIZE, height: RING_SIZE, borderRadius: RING_SIZE / 2, backgroundColor: colors.accent },
+  wrap: { alignItems: 'center', justifyContent: 'center', marginLeft: 6, marginTop: 4 },
+  ring: { position: 'absolute', backgroundColor: colors.accent },
 });

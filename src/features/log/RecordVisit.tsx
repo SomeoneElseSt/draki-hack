@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { GlassCircleButton } from '../../components/GlassCircleButton';
-import { PulseOrb } from '../../components/PulseOrb';
+import { Heartbeat } from '../chat-v2/Heartbeat';
 import { uploadVisit } from '../../lib/api';
 import { useVisitRecorder } from '../../lib/useVisitRecorder';
 import { colors } from '../../theme';
@@ -56,7 +56,7 @@ export function RecordVisit() {
   if (uploading) {
     return (
       <View style={styles.center}>
-        <PulseOrb />
+        <Heartbeat size={56} style={styles.heartbeat} />
         <Text style={styles.status}>Transcribing and summarizing</Text>
         <Text style={styles.hint}>Long visits take a minute or two.</Text>
       </View>
@@ -111,6 +111,7 @@ export function RecordVisit() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, gap: 12 },
+  heartbeat: { margin: 0, marginBottom: 16 },
   startDisc: { width: START_SIZE, height: START_SIZE, borderRadius: START_SIZE / 2, alignItems: 'center', justifyContent: 'center' },
   startFallback: { backgroundColor: colors.accent },
   startLabel: { fontSize: 17, fontWeight: '600', color: colors.text, marginTop: 8 },
