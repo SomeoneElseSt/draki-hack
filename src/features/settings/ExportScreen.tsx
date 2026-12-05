@@ -84,11 +84,16 @@ export function ExportScreen() {
   );
 }
 
+// Shared with ChoiceRow so every section heading sits the same distance from its content.
+const SECTION_GAP = 28;
+const HEADING_GAP = 12;
+
 const styles = StyleSheet.create({
-  pageTitle: { fontSize: 38, lineHeight: 44, fontFamily: fonts.displayBold, color: colors.text, marginBottom: 16 },
+  pageTitle: { fontSize: 38, lineHeight: 44, fontFamily: fonts.displayBold, color: colors.text, marginBottom: SECTION_GAP },
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 120 },
-  panel: { backgroundColor: colors.background, borderRadius: radius.card, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, padding: 16, gap: 18, marginTop: 10 },
-  label: { fontSize: 24, fontFamily: fonts.display, color: colors.text, marginTop: 22, marginBottom: 10 },
+  // Questions and results are sibling sections on one spacing rhythm, not a bordered box beside a filled card.
+  panel: { gap: SECTION_GAP },
+  label: { fontSize: 22, fontFamily: fonts.display, color: colors.text, marginTop: SECTION_GAP, marginBottom: HEADING_GAP },
   cards: { gap: 12 },
   toggle: { alignSelf: 'center', paddingVertical: 14 },
   toggleText: { fontSize: 15, fontWeight: '600', color: colors.accentStrong },
