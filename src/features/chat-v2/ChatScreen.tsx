@@ -1,0 +1,124 @@
+import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import { useRef, useState } from 'react';
+import { FlatList, KeyboardAvoidingView, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { MicButton } from '../../components/MicButton';
+import { ChatMessage, Symptom, sendChat, symptomTitle } from '../../lib/api';
+import { useDictation } from '../../lib/useDictation';
+import { colors, radius } from '../../theme';
+import { TypingDots } from './TypingDots';
+
+// Clears the floating native tab bar.
+const TAB_BAR_HEIGHT = 64;
+
+type Turn = ChatMessage & { id: string; logged?: Symptom | null; failed?: boolean };
+
+export function ChatScreen() {
+  const insets = useSafeAreaInsets();
+  const listRef = useRef<FlatList<Turn>>(null);
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [draft, setDraft] = useState('');
+  const [thinking, setThinking] = useState(false);
+  const dictation = useDictation((spoken) => setDraft((current) => (current ? `${current} ${spoken}` : spoken)));
+
+  async function send() {
+    const content = draft.trim();
+    if (!content || thinking) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    const userTurn: Turn = { id: `u${Date.now()}`, role: 'user', content };
+    const thread = [...turns, userTurn];
+    setTurns(thread);
+    setDraft('');
+    setThinking(true);
+
+    const result = await sendChat(thread.filter((turn) => !turn.failed).map(({ role, content: text }) => ({ role, content: text })));
+    setThinking(false);
+    const reply: Turn = result.ok
+      ? { id: `a${Date.now()}`, role: 'assistant', content: result.data.reply, logged: result.data.logged }
+      : { id: `a${Date.now()}`, role: 'assistant', content: result.error, failed: true };
+    setTurns((current) => [...current, reply]);
+  }
+
+  const canSend = draft.trim().length > 0 && !thinking && dictation.state === 'idle';
+
+  return (
+    <SafeAreaView style={styles.safe} edges={['top']}>
+      <Text style={styles.title}>Chat</Text>
+      <KeyboardAvoidingView style={styles.flex} behavior="padding" keyboardVerticalOffset={0}>
+        <FlatList
+          ref={listRef}
+          data={turns}
+          keyExtractor={(turn) => turn.id}
+          renderItem={({ item }) => <Bubble turn={item} />}
+          contentContainerStyle={styles.thread}
+          onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
+          keyboardDismissMode="interactive"
+          ListEmptyComponent={<Text style={styles.empty}>Ask anything about how you've been feeling.</Text>}
+          ListFooterComponent={thinking ? <TypingDots /> : undefined}
+        />
+        <View style={[styles.composer, { marginBottom: insets.bottom + TAB_BAR_HEIGHT }]}>
+          <MicButton state={dictation.state} onPress={dictation.toggle} />
+          <TextInput
+            style={styles.input}
+            placeholder={dictation.state === 'recording' ? 'Listening…' : 'Message'}
+            placeholderTextColor={colors.textMuted}
+            value={draft}
+            onChangeText={setDraft}
+            multiline
+          />
+          <Pressable accessibilityLabel="Send" disabled={!canSend} onPress={send} style={[styles.send, !canSend && styles.sendDisabled]}>
+            <Ionicons name="arrow-up" size={20} color={colors.background} />
+          </Pressable>
+        </View>
+        {dictation.error ? <Text style={styles.error}>{dictation.error}</Text> : null}
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+function Bubble({ turn }: { turn: Turn }) {
+  if (turn.role === 'user') {
+    return (
+      <View style={styles.userBubble}>
+        <Text style={styles.userText}>{turn.content}</Text>
+      </View>
+    );
+  }
+  return (
+    <View style={styles.assistant}>
+      {turn.logged ? (
+        <View style={styles.loggedChip}>
+          <Ionicons name="checkmark-circle" size={15} color={colors.text} />
+          <Text style={styles.loggedText}>Logged {symptomTitle(turn.logged).toLowerCase()}</Text>
+        </View>
+      ) : null}
+      <Text style={[styles.assistantText, turn.failed && styles.failedText]}>{turn.content}</Text>
+    </View>
+  );
+}
+
+const SEND_SIZE = 36;
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.background },
+  flex: { flex: 1 },
+  title: { fontSize: 34, fontWeight: '800', color: colors.text, marginTop: 12, marginBottom: 4, paddingHorizontal: 20 },
+  thread: { padding: 16, gap: 14, flexGrow: 1 },
+  empty: { color: colors.textMuted, fontSize: 16, textAlign: 'center', marginTop: 80 },
+  userBubble: { alignSelf: 'flex-end', maxWidth: '82%', backgroundColor: colors.accent, borderRadius: 22, borderBottomRightRadius: 6, paddingHorizontal: 16, paddingVertical: 10 },
+  userText: { fontSize: 16, lineHeight: 22, color: colors.text },
+  assistant: { alignSelf: 'flex-start', maxWidth: '92%', gap: 6 },
+  assistantText: { fontSize: 16, lineHeight: 23, color: colors.text },
+  failedText: { color: '#C0392B' },
+  loggedChip: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', backgroundColor: colors.accentSoft, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 5 },
+  loggedText: { fontSize: 13, fontWeight: '600', color: colors.text },
+  composer: {
+    flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginHorizontal: 12, padding: 6,
+    borderRadius: 30, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border,
+  },
+  input: { flex: 1, fontSize: 16, color: colors.text, maxHeight: 120, paddingVertical: 12 },
+  send: { width: SEND_SIZE, height: SEND_SIZE, borderRadius: SEND_SIZE / 2, backgroundColor: colors.text, alignItems: 'center', justifyContent: 'center', margin: 6 },
+  sendDisabled: { opacity: 0.2 },
+  error: { color: '#C0392B', fontSize: 13, textAlign: 'center', marginTop: -50 },
+});
