@@ -185,8 +185,8 @@ const styles = StyleSheet.create({
     borderRadius: 30, overflow: 'hidden',
   },
   composerFallback: { backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
-  // 14 + 20 + 14 = 48, the mic button's height, so one line of text centres on it.
-  input: { flex: 1, fontSize: 16, lineHeight: 20, color: colors.text, maxHeight: 120, paddingTop: 14, paddingBottom: 14 },
+  // 48pt tall like the mic. iOS multiline inputs draw text ~2pt low, so the top padding is trimmed to compensate.
+  input: { flex: 1, fontSize: 16, lineHeight: 20, color: colors.text, maxHeight: 120, paddingTop: 12, paddingBottom: 16 },
   send: { width: SEND_SIZE, height: SEND_SIZE, borderRadius: SEND_SIZE / 2, backgroundColor: colors.text, alignItems: 'center', justifyContent: 'center', margin: 6 },
   sendDisabled: { opacity: 0.2 },
   error: { color: '#C0392B', fontSize: 13, textAlign: 'center', marginBottom: 6 },
